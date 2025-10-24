@@ -1,0 +1,552 @@
+schemas:
+  SignupRequest:
+    type: object
+    required:
+      - email
+      - fullName
+      - password
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+      fullName:
+        type: string
+        minLength: 2
+        maxLength: 100
+        example: "Test User"
+      phoneNumber:
+        type: string
+        example: "1234567890"
+      password:
+        type: string
+        minLength: 8
+        example: "SecurePassword123!"
+
+  SignupResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 201
+      message:
+        type: string
+        example: "Registration successful. Please check your email for verification."
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Registration successful. Please check your email for verification code."
+          email:
+            type: string
+            example: "testuser@example.com"
+          userId:
+            type: integer
+            example: 37
+
+  EmailVerificationRequest:
+    type: object
+    required:
+      - email
+      - otp
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+      otp:
+        type: string
+        example: "123456"
+
+  EmailVerificationResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Email verified successfully. You can now log in."
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Email verified successfully. You can now log in."
+          user:
+            $ref: "#/components/schemas/User"
+
+  ResendCodeRequest:
+    type: object
+    required:
+      - email
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+
+  ResendCodeResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Verification email resent successfully"
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Verification email resent successfully. Please check your email."
+          email:
+            type: string
+            example: "testuser@example.com"
+
+  LoginOTPRequest:
+    type: object
+    required:
+      - email
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+
+  LoginOTPResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Login OTP sent successfully via Cognito"
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Login OTP sent successfully via Cognito"
+          email:
+            type: string
+            example: "testuser@example.com"
+          challengeName:
+            type: string
+            example: "SOFTWARE_TOKEN_MFA"
+
+  VerifyLoginOTPRequest:
+    type: object
+    required:
+      - email
+      - otp
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+      otp:
+        type: string
+        example: "123456"
+
+  LoginResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Login successful. Cognito tokens provided."
+      data:
+        type: object
+        properties:
+          user:
+            $ref: "#/components/schemas/UserWithPermissions"
+          cognitoTokens:
+            $ref: "#/components/schemas/CognitoTokens"
+
+  RefreshTokenRequest:
+    type: object
+    required:
+      - refreshToken
+    properties:
+      refreshToken:
+        type: string
+        example: "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ..."
+
+  RefreshTokenResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Cognito tokens refreshed successfully"
+      data:
+        $ref: "#/components/schemas/CognitoTokens"
+
+  PasswordLoginRequest:
+    type: object
+    required:
+      - email
+      - password
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+      password:
+        type: string
+        example: "SecurePassword123!"
+
+  SendPasswordResetOtpRequest:
+    type: object
+    required:
+      - email
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+
+  SendPasswordResetOtpResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Password reset OTP sent successfully via Cognito"
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Password reset OTP sent to email"
+          email:
+            type: string
+            example: "testuser@example.com"
+
+  ConfirmPasswordResetRequest:
+    type: object
+    required:
+      - email
+      - otp
+      - newPassword
+    properties:
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+      otp:
+        type: string
+        minLength: 6
+        maxLength: 6
+        pattern: "^[0-9]{6}$"
+        example: "123456"
+      newPassword:
+        type: string
+        minLength: 8
+        example: "NewSecurePassword123!"
+
+  ConfirmPasswordResetResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Password reset successfully"
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Password reset successfully"
+          email:
+            type: string
+            example: "testuser@example.com"
+
+  WaitlistSignupRequest:
+    type: object
+    required:
+      - email
+      - password
+      - token
+    properties:
+      email:
+        type: string
+        format: email
+        description: "User's email address (must be in approved waitlist)"
+        example: "waitlist@example.com"
+      password:
+        type: string
+        minLength: 8
+        description: "Password with minimum 8 characters, containing uppercase, lowercase, number, and special character"
+        pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=[\\]{}|;':\",./<>?~])"
+        example: "SecurePassword123!"
+      token:
+        type: string
+        description: "Unique waitlist token received after approval (format: WL-{timestamp}-{random}-{checksum})"
+        pattern: "^WL-\\d{13}-[a-f0-9]{8}-[a-f0-9]{4}$"
+        example: "WL-1699564800000-a1b2c3d4-e5f6"
+
+  WaitlistSignupLinkRequest:
+    type: object
+    required:
+      - token
+      - password
+    properties:
+      token:
+        type: string
+        description: "Unique waitlist token from email link (email is extracted automatically)"
+        pattern: "^WL-\\d{13}-[a-f0-9]{8}-[a-f0-9]{4}$"
+        example: "WL-1699564800000-a1b2c3d4-e5f6"
+      password:
+        type: string
+        minLength: 8
+        description: "Password with minimum 8 characters, containing uppercase, lowercase, number, and special character"
+        pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=[\\]{}|;':\",./<>?~])"
+        example: "SecurePassword123!"
+
+  WaitlistSignupResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 201
+      message:
+        type: string
+        example: "Waitlist signup successful. You are now logged in."
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Waitlist signup successful. You are now logged in."
+          email:
+            type: string
+            example: "user@example.com"
+          userId:
+            type: integer
+            example: 123
+          user:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 123
+              email:
+                type: string
+                example: "user@example.com"
+              fullName:
+                type: string
+                example: "John Doe"
+              language:
+                type: string
+                example: "en"
+              status:
+                type: string
+                example: "active"
+
+  GoogleSignInResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+        description: "Indicates if the request was successful"
+      statusCode:
+        type: integer
+        example: 200
+        description: "HTTP status code"
+      message:
+        type: string
+        example: "Google OAuth authorization URL generated. You will be redirected directly to Google to select your account."
+        description: "Human-readable message describing the result"
+      data:
+        type: object
+        required:
+          - authUrl
+          - state
+          - accountSelection
+          - method
+        properties:
+          authUrl:
+            type: string
+            format: uri
+            description: "Complete Google OAuth authorization URL with all required parameters"
+            example: "https://accounts.google.com/o/oauth2/v2/auth?client_id=123456789.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=email%20profile%20openid&access_type=offline&prompt=select_account&include_granted_scopes=true&state=abc123def456"
+          state:
+            type: string
+            description: "CSRF protection state parameter (randomly generated)"
+            example: "abc123def456"
+            pattern: "^[a-f0-9]{32}$"
+          accountSelection:
+            type: boolean
+            description: "Flag indicating that Google will show account selection page"
+            example: true
+          method:
+            type: string
+            description: "Authentication method identifier"
+            example: "direct_google_oauth"
+            enum: ["direct_google_oauth"]
+
+  GoogleCallbackResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+        description: "Indicates if the authentication was successful"
+      statusCode:
+        type: integer
+        example: 200
+        description: "HTTP status code"
+      message:
+        type: string
+        example: "Google sign-in successful"
+        description: "Human-readable message describing the result"
+      data:
+        type: object
+        required:
+          - user
+          - tokens
+        properties:
+          user:
+            $ref: "#/components/schemas/User"
+            description: "Authenticated user information"
+          tokens:
+            type: object
+            required:
+              - accessToken
+              - refreshToken
+              - idToken
+              - expiresIn
+              - tokenType
+            properties:
+              accessToken:
+                type: string
+                description: "JWT access token for API authentication"
+                example: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+              refreshToken:
+                type: string
+                description: "JWT refresh token for obtaining new access tokens"
+                example: "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ..."
+              idToken:
+                type: string
+                description: "JWT ID token containing user identity information"
+                example: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+              expiresIn:
+                type: integer
+                description: "Token expiration time in seconds"
+                example: 3600
+                minimum: 1
+              tokenType:
+                type: string
+                description: "Token type (always 'Bearer' for JWT tokens)"
+                example: "Bearer"
+                enum: ["Bearer"]
+
+  GoogleOAuthErrorResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: false
+        description: "Always false for error responses"
+      statusCode:
+        type: integer
+        description: "HTTP status code"
+        example: 400
+      message:
+        type: string
+        description: "Human-readable error message"
+        example: "Authorization code is required"
+      error:
+        type: string
+        description: "Detailed error information"
+        example: "The authorization code parameter is missing from the request"
+    required:
+      - success
+      - statusCode
+      - message
+
+  GoogleOAuthConfigurationError:
+    allOf:
+      - $ref: "#/components/schemas/GoogleOAuthErrorResponse"
+      - type: object
+        properties:
+          statusCode:
+            type: integer
+            example: 500
+          message:
+            type: string
+            example: "Google OAuth is not properly configured. Please check your environment variables."
+          error:
+            type: string
+            example: "Missing required environment variables: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REDIRECT_URI"
+
+  GoogleOAuthWaitlistError:
+    allOf:
+      - $ref: "#/components/schemas/GoogleOAuthErrorResponse"
+      - type: object
+        properties:
+          statusCode:
+            type: integer
+            example: 403
+          message:
+            type: string
+            example: "Your email is not on our waitlist. Please join the waitlist first."
+          error:
+            type: string
+            example: "Email address not found in waitlist"
+
+  GoogleOAuthTokenError:
+    allOf:
+      - $ref: "#/components/schemas/GoogleOAuthErrorResponse"
+      - type: object
+        properties:
+          statusCode:
+            type: integer
+            example: 401
+          message:
+            type: string
+            example: "Google OAuth error: invalid_grant"
+          error:
+            type: string
+            example: "The authorization code has expired or been used already"

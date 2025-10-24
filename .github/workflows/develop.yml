@@ -1,0 +1,151 @@
+name: Deploy Pipeline
+
+on:
+  workflow_run:
+    workflows: ['Test Pipeline']
+    types:
+      - completed
+    branches: [main, develop]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+  #   if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+
+  #     - name: Setup SSH
+  #       run: |
+  #         mkdir -p ~/.ssh
+  #         echo "${{ secrets.DEV_EC2_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+  #         chmod 600 ~/.ssh/deploy_key
+  #         ssh-keyscan -H ${{ secrets.DEV_EC2_HOST }} >> ~/.ssh/known_hosts
+
+  #     - name: Deploy to EC2
+  #       run: |
+  #         ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ${{ secrets.DEV_EC2_USERNAME }}@${{ secrets.DEV_EC2_HOST }} << 'ENDSSH'
+  #           set -e
+            
+  #           echo "🚀 Starting deployment..."
+            
+  #           DEPLOY_DIR="${{ secrets.DEV_EC2_DEPLOY_PATH }}"
+  #           REPO_SSH="git@github.com:AbhijitIntelliod/dev_cicd.git"
+            
+  #           echo "=== DEPLOYMENT DEBUG INFO ==="
+  #           echo "Deploy Directory: $DEPLOY_DIR"
+  #           echo "Repository SSH URL: $REPO_SSH"
+  #           echo "Current working directory: $(pwd)"
+  #           echo "================================"
+
+  #           # ---------------------------
+  #           # Ensure deployment directory
+  #           # ---------------------------
+  #           echo "Setting up deployment directory: $DEPLOY_DIR"
+  #           if [ ! -d "$DEPLOY_DIR" ]; then
+  #             echo "Creating deployment directory..."
+  #             mkdir -p "$DEPLOY_DIR" || {
+  #               echo "Failed to create deployment directory. Exiting."
+  #               exit 1
+  #             }
+  #           fi
+  #           cd "$DEPLOY_DIR" || {
+  #             echo "Failed to change to deployment directory. Exiting."
+  #             exit 1
+  #           }
+  #           echo "Current directory: $(pwd)"
+
+  #           # ---------------------------
+  #           # Clone or update repository
+  #           # ---------------------------
+  #           if [ ! -d ".git" ]; then
+  #             echo "Cloning repository: $REPO_SSH"
+  #             # Safely remove only application-related files, preserve system files and SSH keys
+  #             # Remove common application files and directories
+  #             rm -f package.json package-lock.json server.js ecosystem.config.js 2>/dev/null || true
+  #             rm -rf node_modules logs .env 2>/dev/null || true
+  #             echo "Executing: git clone $REPO_SSH ."
+  #             git clone "$REPO_SSH" . || {
+  #               echo "Failed to clone repository: $REPO_SSH"
+  #               echo "Please check repository access and SSH keys"
+  #               exit 1
+  #             }
+  #           else
+  #             echo "Updating repository..."
+  #             echo "Current git remote: $(git remote -v)"
+  #             git fetch --all || {
+  #               echo "Failed to fetch from repository. Exiting."
+  #               exit 1
+  #             }
+  #             git reset --hard origin/develop || {
+  #               echo "Failed to reset to develop branch. Exiting."
+  #               exit 1
+  #             }
+  #           fi
+            
+  #           echo "Repository setup completed successfully"
+  #           echo "Current git status: $(git status --porcelain)"
+  #           echo "Current branch: $(git branch --show-current)"
+
+  #           # ---------------------------
+  #           # Install Node.js if missing
+  #           # ---------------------------
+  #           if ! command -v node >/dev/null 2>&1; then
+  #             echo "Installing Node.js..."
+  #             curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  #             sudo apt-get install -y nodejs
+  #           fi
+
+  #           # ---------------------------
+  #           # Install PM2 if missing
+  #           # ---------------------------
+  #           if ! command -v pm2 >/dev/null 2>&1; then
+  #             echo "Installing PM2..."
+  #             sudo npm install -g pm2 || {
+  #               echo "Failed to install PM2. Exiting."
+  #               exit 1
+  #             }
+  #           else
+  #             echo "PM2 is already installed"
+  #           fi
+
+  #           # ---------------------------
+  #           # Install dependencies
+  #           npm ci --production
+            
+  #           # Create environment file
+  #           cat > .env << 'EOF'
+  #           POSTGRES_HOST=${{ secrets.DEV_POSTGRES_HOST }}
+  #           POSTGRES_PORT=${{ secrets.DEV_POSTGRES_PORT }}
+  #           POSTGRES_DB=${{ secrets.DEV_POSTGRES_DB }}
+  #           POSTGRES_USER=${{ secrets.DEV_POSTGRES_USER }}
+  #           POSTGRES_PASSWORD=${{ secrets.DEV_POSTGRES_PASSWORD }}
+  #           PGSSLMODE=${{ secrets.DEV_PGSSLMODE }}
+  #           PORT=${{ secrets.DEV_PORT }}
+  #           NODE_ENV=${{ secrets.DEV_NODE_ENV }}
+  #           JWT_SECRET=${{ secrets.DEV_JWT_SECRET }}
+  #           AWS_REGION=${{ secrets.DEV_AWS_REGION }}
+  #           AWS_ACCESS_KEY_ID=${{ secrets.DEV_AWS_ACCESS_KEY_ID }}
+  #           AWS_SECRET_ACCESS_KEY=${{ secrets.DEV_AWS_SECRET_ACCESS_KEY }}
+  #           COGNITO_USER_POOL_ID=${{ secrets.DEV_COGNITO_USER_POOL_ID }}
+  #           COGNITO_CLIENT_ID=${{ secrets.DEV_COGNITO_CLIENT_ID }}
+  #           COGNITO_CLIENT_SECRET=${{ secrets.DEV_COGNITO_CLIENT_SECRET }}
+  #           CLOUDWATCH_LOG_GROUP=${{ secrets.DEV_CLOUDWATCH_LOG_GROUP }}
+  #           ENABLE_CLOUDWATCH=${{ secrets.DEV_ENABLE_CLOUDWATCH }}
+  #           LOG_LEVEL=${{ secrets.DEV_LOG_LEVEL }}
+  #           FROM_EMAIL=${{ secrets.DEV_FROM_EMAIL }}
+  #           APP_NAME=${{ secrets.DEV_APP_NAME }}
+  #           S3_BUCKET_NAME=${{ secrets.DEV_S3_BUCKET_NAME }}
+  #           DYNAMODB_CHAT_TABLE=${{ secrets.DEV_DYNAMODB_CHAT_TABLE }}
+  #         EOF
+            
+  #           chmod 600 .env
+            
+  #           # Restart with PM2
+  #           pm2 reload ecosystem.config.js --env production || pm2 start ecosystem.config.js --env production
+  #           pm2 save
+            
+  #           echo "✅ Deployment completed!"
+  #         ENDSSH

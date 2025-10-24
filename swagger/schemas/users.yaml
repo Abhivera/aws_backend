@@ -1,0 +1,231 @@
+schemas:
+  CreateUserRequest:
+    type: object
+    required:
+      - email
+      - fullName
+      - roleId
+      - password
+    properties:
+      email:
+        type: string
+        format: email
+        example: "newuser@example.com"
+      fullName:
+        type: string
+        minLength: 2
+        maxLength: 100
+        example: "New User"
+      phoneNumber:
+        type: string
+        example: "1234567890"
+      roleId:
+        type: integer
+        example: 3
+      password:
+        type: string
+        minLength: 8
+        example: "SecurePassword123!"
+
+  CreateUserResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 201
+      message:
+        type: string
+        example: "User created successfully and welcome email sent"
+      data:
+        type: object
+        properties:
+          user:
+            $ref: "#/components/schemas/UserWithPermissions"
+          createdBy:
+            type: integer
+            example: 1
+          createdAt:
+            type: string
+            format: date-time
+            example: "2025-01-16T11:00:00.000Z"
+
+  UserProfileResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "User profile retrieved successfully"
+      data:
+        $ref: "#/components/schemas/UserWithPermissions"
+
+  UsersListResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Users retrieved successfully"
+      data:
+        type: object
+        properties:
+          users:
+            type: array
+            items:
+              $ref: "#/components/schemas/UserWithPermissions"
+          pagination:
+            $ref: "#/components/schemas/Pagination"
+
+  UserTokensResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "User tokens retrieved successfully"
+      data:
+        type: object
+        properties:
+          hasAccessToken:
+            type: boolean
+            example: true
+          hasIdToken:
+            type: boolean
+            example: true
+          hasRefreshToken:
+            type: boolean
+            example: true
+          tokenType:
+            type: string
+            example: "Bearer"
+          expiresIn:
+            type: integer
+            example: 3600
+
+  ToggleAccessResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Access revoked successfully for user example@email.com"
+      data:
+        type: object
+        properties:
+          user:
+            $ref: "#/components/schemas/UserWithPermissions"
+          action:
+            type: string
+            enum: ["access_revoked", "access_restored"]
+            example: "access_revoked"
+          performedBy:
+            type: integer
+            example: 1
+          performedAt:
+            type: string
+            format: date-time
+            example: "2025-01-27T10:30:00.000Z"
+          previousState:
+            type: string
+            enum: ["active", "revoked"]
+            example: "active"
+          newState:
+            type: string
+            enum: ["active", "revoked"]
+            example: "revoked"
+
+  ChangeLanguageRequest:
+    type: object
+    required:
+      - language
+    properties:
+      language:
+        type: string
+        minLength: 2
+        maxLength: 10
+        pattern: "^[a-z]{2}(-[A-Z]{2})?$"
+        example: "ar"
+        description: "Language code in ISO 639-1 format (e.g., 'en', 'ar', 'fr', 'en-US')"
+
+  ChangeLanguageResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Language preference updated to ar"
+      data:
+        type: object
+        properties:
+          user:
+            $ref: "#/components/schemas/UserWithPermissions"
+
+  UpdateCustomViewRequest:
+    type: object
+    required:
+      - customView
+    properties:
+      customView:
+        type: object
+        description: "Dynamic JSON object for custom view preferences and settings. Can contain any key-value pairs."
+        example:
+          responsive: "auto"
+          theme: "dark"
+          layout: "grid"
+          itemsPerPage: 20
+
+  CustomViewResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Custom view settings updated successfully"
+      data:
+        type: object
+        properties:
+          customView:
+            type: object
+            description: "User's custom view preferences and settings"
+            example:
+              responsive: "auto"
+              theme: "dark"
+              layout: "grid"
+              itemsPerPage: 20
+          updatedAt:
+            type: string
+            format: date-time
+            example: "2025-01-16T12:30:00.000Z"

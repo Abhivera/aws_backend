@@ -1,0 +1,385 @@
+schemas:
+  CreateWaitlistUserRequest:
+    type: object
+    required:
+      - email
+      - fullName
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 255
+        example: "user@example.com"
+      fullName:
+        type: string
+        minLength: 1
+        maxLength: 200
+        pattern: "^[a-zA-Z\\s\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+$"
+        example: "John Doe"
+      phoneNumber:
+        type: string
+        minLength: 10
+        maxLength: 20
+        pattern: "^[+]?[1-9][\\d]{0,15}$"
+        example: "+1234567890"
+      message:
+        type: string
+        maxLength: 1000
+        example: "I'm excited to join the waitlist!"
+      language:
+        type: string
+        minLength: 2
+        maxLength: 10
+        pattern: "^[a-z]{2}(-[A-Z]{2})?$"
+        example: "en"
+        description: "Preferred language code (e.g., 'en', 'ar', 'fr', 'en-US')"
+
+  WaitlistUser:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      email:
+        type: string
+        format: email
+        example: "user@example.com"
+      fullName:
+        type: string
+        example: "John Doe"
+      phoneNumber:
+        type: string
+        nullable: true
+        example: "+1234567890"
+      message:
+        type: string
+        nullable: true
+        example: "I'm excited to join the waitlist!"
+      isApproved:
+        type: boolean
+        example: false
+      emailVerifiedAt:
+        type: string
+        format: date-time
+        nullable: true
+        example: "2024-01-15T10:30:00.000Z"
+      currentStatus:
+        type: string
+        enum: ["pending", "approved", "rejected", "onboarded"]
+        example: "pending"
+        description: "Current status of the waitlist user"
+      language:
+        type: string
+        example: "en"
+        description: "User's preferred language code (e.g., 'en', 'ar', 'fr', 'en-US')"
+      statusTracking:
+        type: object
+        nullable: true
+        description: "JSON object tracking status transitions"
+        properties:
+          "1":
+            type: string
+            example: "pending"
+            description: "Status when email verification is completed"
+          "2":
+            type: string
+            example: "approved"
+            description: "Status when admin approves the user"
+          "3":
+            type: string
+            example: "rejected"
+            description: "Status when admin rejects the user"
+          "4":
+            type: string
+            example: "onboarded"
+            description: "Status when user completes onboarding process"
+        example:
+          "1": "pending"
+          "2": "approved"
+      createdAt:
+        type: string
+        format: date-time
+        example: "2024-01-15T10:30:00.000Z"
+      updatedAt:
+        type: string
+        format: date-time
+        example: "2024-01-15T10:30:00.000Z"
+
+  WaitlistUserResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Waitlist user retrieved successfully"
+      data:
+        type: object
+        properties:
+          waitlistUser:
+            $ref: "#/components/schemas/WaitlistUser"
+
+  WaitlistUsersResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Waitlist users retrieved successfully"
+      data:
+        type: object
+        properties:
+          waitlistUsers:
+            type: array
+            items:
+              $ref: "#/components/schemas/WaitlistUser"
+          pagination:
+            type: object
+            properties:
+              currentPage:
+                type: integer
+                example: 1
+              totalPages:
+                type: integer
+                example: 3
+              totalUsers:
+                type: integer
+                example: 25
+              usersPerPage:
+                type: integer
+                example: 10
+              hasNext:
+                type: boolean
+                example: true
+              hasPrev:
+                type: boolean
+                example: false
+
+  WaitlistStatsResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Waitlist statistics retrieved successfully"
+      data:
+        type: object
+        properties:
+          stats:
+            type: object
+            properties:
+              total:
+                type: integer
+                example: 100
+              approved:
+                type: integer
+                example: 25
+              pending:
+                type: integer
+                example: 75
+              approvalRate:
+                type: string
+                example: "25.00"
+              statusBreakdown:
+                type: object
+                additionalProperties:
+                  type: integer
+                example:
+                  "pending": 50
+                  "approved": 25
+                  "rejected": 15
+                  "onboarded": 10
+
+  CreateWaitlistUserResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 201
+      message:
+        type: string
+        example: "Successfully added to waitlist"
+      data:
+        type: object
+        properties:
+          waitlistUser:
+            $ref: "#/components/schemas/WaitlistUser"
+
+  ApproveWaitlistUserResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Waitlist user approved successfully and welcome email sent"
+      data:
+        type: object
+        properties:
+          waitlistUser:
+            $ref: "#/components/schemas/WaitlistUser"
+
+  DisapproveWaitlistUserResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Waitlist user disapproved successfully"
+      data:
+        type: object
+        properties:
+          waitlistUser:
+            $ref: "#/components/schemas/WaitlistUser"
+
+  DeleteWaitlistUserResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Waitlist user deleted successfully"
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Waitlist user deleted successfully"
+
+  VerifyWaitlistEmailRequest:
+    type: object
+    required:
+      - email
+      - otp
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 255
+        example: "testuser@example.com"
+      otp:
+        type: string
+        minLength: 6
+        maxLength: 6
+        pattern: "^[0-9]{6}$"
+        example: "123456"
+
+  VerifyWaitlistEmailResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Email verified successfully"
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Email verified successfully"
+          waitlistUser:
+            $ref: "#/components/schemas/WaitlistUser"
+
+  ResendWaitlistVerificationRequest:
+    type: object
+    required:
+      - email
+    properties:
+      email:
+        type: string
+        format: email
+        maxLength: 255
+        example: "testuser@example.com"
+
+  ResendWaitlistVerificationResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Verification email sent successfully"
+      data:
+        type: object
+        properties:
+          message:
+            type: string
+            example: "Verification email sent successfully. Please check your email for the verification code."
+          email:
+            type: string
+            format: email
+            example: "testuser@example.com"
+          expiresAt:
+            type: string
+            format: date-time
+            example: "2024-01-15T10:30:00.000Z"
+
+
+  UpdateWaitlistUserStatusRequest:
+    type: object
+    required:
+      - currentStatus
+    properties:
+      currentStatus:
+        type: string
+        enum: ["pending", "approved", "rejected", "onboarded"]
+        example: "approved"
+        description: "New status for the waitlist user"
+
+  UpdateWaitlistUserStatusResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Waitlist user status updated to approved successfully"
+      data:
+        type: object
+        properties:
+          waitlistUser:
+            $ref: "#/components/schemas/WaitlistUser"

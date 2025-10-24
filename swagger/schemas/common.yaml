@@ -1,0 +1,176 @@
+schemas:
+  # Common Response Schemas
+  ErrorResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: false
+      statusCode:
+        type: integer
+        example: 400
+      message:
+        type: string
+        example: "Bad Request"
+      error:
+        type: string
+        example: "Validation failed"
+
+  SuccessResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "Operation successful"
+
+  # User Schemas
+  User:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 37
+      email:
+        type: string
+        format: email
+        example: "testuser@example.com"
+      fullName:
+        type: string
+        example: "Test User"
+      phoneNumber:
+        type: string
+        example: "1234567890"
+      isKycVerified:
+        type: boolean
+        example: false
+      status:
+        type: string
+        enum: [active, inactive, suspended, pending_verification]
+        example: "active"
+      emailVerifiedAt:
+        type: string
+        format: date-time
+        example: "2025-01-16T10:30:00.000Z"
+      roleId:
+        type: integer
+        example: 3
+      cognitoSub:
+        type: string
+        example: "testuser@example.com"
+      language:
+        type: string
+        example: "en"
+        description: "User's preferred language code (e.g., 'en', 'ar', 'fr', 'en-US')"
+        pattern: "^[a-z]{2}(-[A-Z]{2})?$"
+      customView:
+        type: object
+        example:
+          responsive: "auto"
+        description: "User's custom view preferences and settings - dynamic JSON object"
+      createdAt:
+        type: string
+        format: date-time
+        example: "2025-01-16T10:25:00.000Z"
+      updatedAt:
+        type: string
+        format: date-time
+        example: "2025-01-16T10:30:00.000Z"
+      revokeAccess:
+        type: boolean
+        example: false
+        description: "Flag to revoke user access - prevents authentication when true"
+
+  UserWithPermissions:
+    allOf:
+      - $ref: "#/components/schemas/User"
+      - type: object
+        properties:
+          lastLoginAt:
+            type: string
+            format: date-time
+            example: "2025-01-16T10:35:00.000Z"
+          cognitoUsername:
+            type: string
+            example: "testuser@example.com"
+          role:
+            $ref: "#/components/schemas/Role"
+          permissions:
+            type: array
+            items:
+              $ref: "#/components/schemas/Permission"
+
+  # Role and Permission Schemas
+  Role:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 3
+      name:
+        type: string
+        example: "User"
+      type:
+        type: string
+        example: "user"
+      description:
+        type: string
+        example: "Standard user role"
+      is_active:
+        type: boolean
+        example: true
+
+  Permission:
+    type: object
+    properties:
+      id:
+        type: integer
+        example: 1
+      resource:
+        type: string
+        example: "users"
+      action:
+        type: string
+        example: "read"
+
+  # Token Schemas
+  CognitoTokens:
+    type: object
+    properties:
+      accessToken:
+        type: string
+        example: "eyJraWQiOiJ..."
+      idToken:
+        type: string
+        example: "eyJraWQiOiJ..."
+      refreshToken:
+        type: string
+        example: "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ..."
+      tokenType:
+        type: string
+        example: "Bearer"
+      expiresIn:
+        type: integer
+        example: 3600
+
+  # Pagination Schema
+  Pagination:
+    type: object
+    properties:
+      currentPage:
+        type: integer
+        example: 1
+      totalPages:
+        type: integer
+        example: 5
+      totalUsers:
+        type: integer
+        example: 50
+      usersPerPage:
+        type: integer
+        example: 10

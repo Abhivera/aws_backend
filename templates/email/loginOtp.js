@@ -1,0 +1,255 @@
+const { normalizeLanguage, COMMON_TRANSLATIONS } = require('./helpers');
+
+/**
+ * Generate login OTP email content
+ * @param {Object} params - Email parameters
+ * @param {string} params.fullName - User's full name
+ * @param {string} params.otp - OTP code
+ * @param {string} params.language - Language code
+ * @param {string} params.appName - Application name
+ * @returns {Object} Email subject and HTML content
+ */
+function getLoginOtpEmailContent({ fullName, otp, language, appName: _appName }) {
+  const lang = normalizeLanguage(language);
+  
+  const subjects = {
+    en: 'Your Login OTP',
+    ar: 'رمز التحقق لتسجيل الدخول',
+    fr: 'Votre code OTP de connexion',
+    ru: 'Ваш код для входа',
+    zh: '您的登录验证码',
+    es: 'Tu código OTP de inicio de sesión',
+    hi: 'आपका लॉगिन OTP',
+    cz: 'Váš přihlašovací OTP',
+    nl: 'Uw Login OTP',
+    de: 'Ihr Login-OTP',
+  };
+  
+  const instruction = {
+    en: 'Use the following OTP to complete your login:',
+    ar: 'استخدم رمز التحقق التالي لإكمال تسجيل الدخول:',
+    fr: 'Utilisez le code suivant pour compléter votre connexion :',
+    ru: 'Используйте следующий код для завершения входа:',
+    zh: '使用以下验证码完成登录：',
+    es: 'Usa el siguiente código para completar tu inicio de sesión:',
+    hi: 'अपना लॉगिन पूरा करने के लिए निम्नलिखित OTP का उपयोग करें:',
+    cz: 'Pro dokončení přihlášení použijte následující OTP:',
+    nl: 'Gebruik de volgende code om uw login te voltooien:',
+    de: 'Verwenden Sie den folgenden Code, um Ihre Anmeldung abzuschließen:',
+  };
+  
+  const expires = {
+    en: 'This OTP will expire in 10 minutes.',
+    ar: 'ستنتهي صلاحية رمز التحقق خلال 10 دقائق.',
+    fr: 'Ce code expirera dans 10 minutes.',
+    ru: 'Этот код действителен в течение 10 минут.',
+    zh: '此验证码将在10分钟后过期。',
+    es: 'Este código expirará en 10 minutos.',
+    hi: 'यह OTP 10 मिनट में समाप्त हो जाएगा।',
+    cz: 'Tento OTP vyprší za 10 minut.',
+    nl: 'Deze code verloopt over 10 minuten.',
+    de: 'Dieser Code läuft in 10 Minuten ab.',
+  };
+  
+  const footer = {
+    en: "If you didn't request this OTP, please ignore this email.",
+    ar: 'إذا لم تطلب رمز التحقق هذا، يرجى تجاهل هذا البريد الإلكتروني.',
+    fr: "Si vous n'avez pas demandé ce code, veuillez ignorer cet e-mail.",
+    ru: 'Если вы не запрашивали этот код, пожалуйста, проигнорируйте это письмо.',
+    zh: '如果您没有请求此验证码，请忽略此邮件。',
+    es: 'Si no solicitaste este código, por favor ignora este correo.',
+    hi: 'यदि आपने इस OTP का अनुरोध नहीं किया है, तो कृपया इस ईमेल को नजरअंदाज करें।',
+    cz: 'Pokud jste tento OTP nepožádali, prosím ignorujte tento e-mail.',
+    nl: 'Als u deze code niet heeft aangevraagd, negeer deze e-mail dan.',
+    de: 'Falls Sie diesen Code nicht angefordert haben, ignorieren Sie bitte diese E-Mail.',
+  };
+
+  const subject = subjects[lang];
+  
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Template</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f5f5f5;
+      padding: 20px;
+    }
+    
+    .email-container {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .header {
+      text-align: center;
+      padding: 30px 20px 20px;
+      background-color: #ffffff;
+    }
+    
+    .logo {
+      width: 20%;
+      height: auto;
+    }
+    
+   .hero-image {
+      width: 80%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    
+    .content {
+      padding: 40px 40px 50px;
+      color: #333333;
+      line-height: 1.6;
+    }
+    
+    .content h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 25px;
+      color: #1a1a1a;
+    }
+    
+    .content p {
+      margin-bottom: 18px;
+      font-size: 15px;
+      color: #4a4a4a;
+    }
+    
+    .greeting {
+      font-weight: 500;
+      color: #1a1a1a;
+    }
+    
+    .otp-code {
+      font-weight: 600;
+      color: #1a1a1a;
+      font-size: 18px;
+    }
+    
+    .signature {
+      margin-top: 30px;
+    }
+    
+    .signature p {
+      margin-bottom: 5px;
+    }
+    
+    .footer {
+      background-color: #8b7355;
+      color: #ffffff;
+      text-align: center;
+      padding: 15px 20px;
+      font-size: 13px;
+    }
+    .brown-header {
+      background-color: #8b7355;
+      color: #ffffff;
+      text-align: center;
+      padding: 30px 40px;
+    
+    }
+    
+    .footer p {
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+    
+    .footer a {
+      color: #ffffff;
+      text-decoration: none;
+      margin: 0 8px;
+    }
+    
+    .footer a:hover {
+      text-decoration: underline;
+    }
+    
+    .footer-links {
+      margin-top: 15px;
+    }
+    
+    @media only screen and (max-width: 600px) {
+      .content {
+        padding: 30px 25px 40px;
+      }
+      
+      .content h1 {
+        font-size: 20px;
+      }
+      
+      .content p {
+        font-size: 14px;
+      }
+      
+      .footer {
+        padding: 25px 25px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="email-container">
+    <!-- Header with Logo -->
+        <div class="brown-header"> </div>
+    <div class="header">
+      <img src="https://d1bdc51i9wxf83.cloudfront.net/email_logo.png" alt="App Demo" class="logo">
+    </div>
+
+    
+    <!-- Hero Image -->
+    <img src="https://d1bdc51i9wxf83.cloudfront.net/email_image.webp" alt="App Demo" class="hero-image">
+    
+    <!-- Email Content -->
+    <div class="content">
+      <h1>${subject}</h1>
+      
+      <p class="greeting">${COMMON_TRANSLATIONS.hello[lang]} ${fullName},</p>
+      
+      <p>${instruction[lang]}</p>
+      
+      <p class="otp-code"><strong>OTP: ${otp}</strong></p>
+      
+      <p>${expires[lang]}</p>
+      
+      <p>${footer[lang]}</p>
+      
+      <div class="signature">
+        <p>${COMMON_TRANSLATIONS.regards[lang]}</p>
+        <p>App Demo Team</p>
+        <p style="font-style: italic; color: #666;">Designed for the world.</p>
+      </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="footer">
+      <p>© 2025 App Demo. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a>
+        <span>•</span>
+        <a href="#">Terms of Service</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return { subject, html };
+}
+
+module.exports = {
+  getLoginOtpEmailContent
+};

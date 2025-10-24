@@ -1,0 +1,196 @@
+paths:
+  /api/v1/mobile-logs:
+    post:
+      tags:
+        - Mobile Logger
+      summary: Create a new mobile log entry
+      description: |
+        Creates a new mobile log entry in DynamoDB. This endpoint accepts ANY JSON data structure without any validation or schema requirements.
+        The entire request body is stored as-is, making it completely flexible for any type of mobile logging needs.
+        
+        **Authentication**: Optional - if a valid JWT token is provided, the Cognito user ID will be extracted and associated with the log.
+        
+        **Data Format**: Accepts any valid JSON object - no structure, validation, or schema required. Send whatever data you need to log.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Any JSON object - no schema validation
+            examples:
+              basic_log:
+                summary: Basic mobile log
+                value:
+                  session_id: "1758780524109"
+                  device_id: "test-device-123"
+                  user_id: "test-user-456"
+                  custom_data: "any custom data"
+                  timestamp: "2025-09-25T06:08:44Z"
+              analytics_log:
+                summary: Analytics log
+                value:
+                  event: "user_action"
+                  screen: "home"
+                  action: "button_click"
+                  metadata:
+                    button_id: "login_btn"
+                    user_agent: "Mobile App 1.0"
+              error_log:
+                summary: Error log
+                value:
+                  error_type: "network_error"
+                  error_message: "Connection timeout"
+                  stack_trace: "Error: Connection timeout at..."
+                  severity: "high"
+              custom_data:
+                summary: Custom structured data
+                value:
+                  app_version: "2.1.0"
+                  user_behavior:
+                    clicks: 15
+                    time_spent: 300
+                    screens_visited: ["home", "profile", "settings"]
+                  device_info:
+                    os: "iOS 15.0"
+                    model: "iPhone 13"
+                    battery_level: 85
+              simple_string:
+                summary: Simple string data
+                value: "Just a simple log message"
+              array_data:
+                summary: Array data
+                value:
+                  - "item1"
+                  - "item2"
+                  - "item3"
+              nested_object:
+                summary: Complex nested object
+                value:
+                  level1:
+                    level2:
+                      level3:
+                        data: "deeply nested"
+                        numbers: [1, 2, 3, 4, 5]
+                        boolean: true
+      responses:
+        "201":
+          description: Mobile session log created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Mobile session log created successfully"
+                  data:
+                    $ref: '#/components/schemas/MobileLogResponse'
+        "400":
+          description: Bad Request - Invalid input data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "session_id is required"
+                  error:
+                    type: string
+                    example: "session_id is required"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Internal server error"
+                  error:
+                    type: string
+                    example: "DynamoDB operation failed"
+
+    get:
+      tags:
+        - Mobile Logger
+      summary: Get mobile logs
+      description: |
+        Retrieves all mobile logs from DynamoDB without any filtering. 
+        Returns all logs in the database with a configurable limit.
+        
+        **Limit**: Use the `limit` parameter to control the number of results returned.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of logs to return (default 50)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          example: 25
+      responses:
+        "200":
+          description: Mobile logs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Mobile logs retrieved successfully"
+                  data:
+                    $ref: '#/components/schemas/MobileLogsListResponse'
+        "400":
+          description: Bad Request - Invalid query parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Invalid query parameters"
+                  error:
+                    type: string
+                    example: "Invalid limit parameter"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Internal server error"
+                  error:
+                    type: string
+                    example: "DynamoDB operation failed"

@@ -1,0 +1,53 @@
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Access Token from AWS Cognito
+ 
+
+  tags:
+    - name: Authentication
+      description: User authentication and authorization endpoints
+    - name: User Management
+      description: User profile and management endpoints
+    - name: Roles & Permissions
+      description: Role-based access control endpoints
+    - name: KYC Verification
+      description: Know Your Customer verification endpoints
+    - name: External Chat
+      description: External chat API integration endpoints
+    - name: Chat History
+      description: Chat history and thread management endpoints
+    - name: Chat Thread
+      description: Chat thread management and operations
+    - name: Discovery
+      description: Content discovery and recommendation endpoints
+    - name: Events
+      description: Event management and operations
+    - name: Bookings
+      description: Booking management and operations
+    - name: Bookmarks
+      description: Bookmark management and operations
+    - name: Likes
+      description: Like and reaction management
+    - name: Notifications
+      description: Notification system endpoints
+    - name: Recommendations
+      description: Content recommendation system
+    - name: Tickets
+      description: Support ticket management
+    - name: SLA Logs
+      description: Service Level Agreement logging and monitoring
+    - name: Mobile Logs
+      description: Mobile app analytics log ingestion
+    - name: Event Types
+      description: Event type management and categorization
+    - name: CRM Events
+      description: CRM event management and operations
+    - name: Waitlist Management
+      description: Waitlist user management and approval system
+
+  # Schemas will be merged from individual files
+  # See merge_swagger.js for details

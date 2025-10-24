@@ -1,0 +1,480 @@
+paths:
+  /api/v1/auth/waitlist-signup:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Waitlist User Signup (Manual Entry)
+      description: Signup for approved waitlist users with email, password, and token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistSignupRequest"
+            example:
+              email: "waitlist@example.com"
+              password: "SecurePassword123!"
+              token: "WL-1699564800000-a1b2c3d4-e5f6"
+      responses:
+        "201":
+          description: Waitlist signup successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistSignupResponse"
+        "400":
+          description: Bad Request - Invalid token, missing fields, or user already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidToken:
+                  summary: Invalid token format
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "Invalid token format"
+                tokenUsed:
+                  summary: Token already used
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "Token has already been used"
+                tokenExpired:
+                  summary: Token expired
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "Token has expired"
+        "403":
+          description: Forbidden - Email not in waitlist or not approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                notInWaitlist:
+                  summary: Email not in waitlist
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: "Your email is not on our waitlist. Please join the waitlist first."
+                notApproved:
+                  summary: Not approved yet
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: "Your waitlist application is still pending approval. Please wait for approval before signing up."
+
+  /api/v1/auth/waitlist-signup-link:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Waitlist User Signup (Link-Based)
+      description: |
+        Simplified signup for approved waitlist users using email link.
+        User only needs to provide token and password - email is extracted from the token automatically.
+        
+        **User Flow:**
+        1. Admin approves waitlist user
+        2. User receives email with signup link containing token
+        3. User clicks link and enters password only
+        4. Account created automatically
+        
+        **Link Format:** `https://yourapp.com/waitlist-signup?token=WL-xxx&email=user@example.com`
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistSignupLinkRequest"
+            example:
+              token: "WL-1699564800000-a1b2c3d4-e5f6"
+              password: "SecurePassword123!"
+      responses:
+        "201":
+          description: Waitlist signup successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistSignupResponse"
+              example:
+                success: true
+                statusCode: 201
+                message: "Waitlist signup successful. You are now logged in."
+                data:
+                  message: "Waitlist signup successful. You are now logged in."
+                  email: "user@example.com"
+                  userId: 123
+                  user:
+                    id: 123
+                    email: "user@example.com"
+                    fullName: "John Doe"
+                    language: "en"
+                    status: "active"
+        "400":
+          description: Bad Request - Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidToken:
+                  summary: Invalid or expired token
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "Invalid or expired token"
+                tokenUsed:
+                  summary: Token already used
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "Token has already been used"
+                userExists:
+                  summary: User already exists
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "User with this email already exists"
+        "403":
+          description: Forbidden - Waitlist user not approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                success: false
+                statusCode: 403
+                message: "Your waitlist application is still pending approval. Please wait for approval before signing up."
+
+  /api/v1/waitlist:
+    get:
+      tags:
+        - Waitlist Management
+      summary: Get All Verified Waitlist Users
+      description: Get all waitlist users with verified emails, pagination, and optional filtering (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Users per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: isApproved
+          in: query
+          description: Filter by approval status
+          required: false
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          description: Search by name or email
+          required: false
+          schema:
+            type: string
+        - name: currentStatus
+          in: query
+          description: Filter by current status
+          required: false
+          schema:
+            type: string
+            enum: ["pending", "approved", "rejected", "onboarded"]
+      responses:
+        "200":
+          description: Verified waitlist users retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistUsersResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      tags:
+        - Waitlist Management
+      summary: Add User to Waitlist
+      description: Add a new user to the waitlist (Public endpoint)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWaitlistUserRequest"
+      responses:
+        "201":
+          description: User added to waitlist successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateWaitlistUserResponse"
+        "400":
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/waitlist/verify-email:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Verify Waitlist User Email
+      description: Verify waitlist user email using the confirmation code sent by Cognito (Public endpoint)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyWaitlistEmailRequest"
+      responses:
+        "200":
+          description: Email verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyWaitlistEmailResponse"
+        "400":
+          description: Bad request - validation error or invalid/expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/waitlist/resend-verification:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Resend Verification Email
+      description: Resend verification email for waitlist user (Public endpoint)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendWaitlistVerificationRequest"
+      responses:
+        "200":
+          description: Verification email sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResendWaitlistVerificationResponse"
+        "400":
+          description: Bad request - validation error or email already verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/waitlist/stats:
+    get:
+      tags:
+        - Waitlist Management
+      summary: Get Waitlist Statistics
+      description: Get waitlist statistics including total, approved, and pending counts (Admin only)
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Waitlist statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistStatsResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/waitlist/{id}:
+    get:
+      tags:
+        - Waitlist Management
+      summary: Get Waitlist User by ID
+      description: Get a specific waitlist user by ID (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Waitlist user ID
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Waitlist user retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistUserResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+
+  /api/v1/waitlist/{id}/approve:
+    patch:
+      tags:
+        - Waitlist Management
+      summary: Approve Waitlist User
+      description: Approve a waitlist user and send welcome email (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Waitlist user ID
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Waitlist user approved successfully and welcome email sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApproveWaitlistUserResponse"
+        "400":
+          description: Bad request - user already approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/waitlist/{id}/disapprove:
+    patch:
+      tags:
+        - Waitlist Management
+      summary: Disapprove Waitlist User
+      description: Disapprove a waitlist user (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Waitlist user ID
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Waitlist user disapproved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisapproveWaitlistUserResponse"
+        "400":
+          description: Bad request - user already not approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+

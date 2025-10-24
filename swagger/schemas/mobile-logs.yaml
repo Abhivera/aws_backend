@@ -1,0 +1,185 @@
+schemas:
+  MobileLogEvent:
+    type: object
+    properties:
+      event:
+        type: string
+        example: "screen_view"
+        description: "Type of event (app_opened, screen_view, etc.)"
+      timestamp:
+        type: string
+        description: "ISO8601 or device timestamp"
+        example: "2025-09-25T06:08:44Z"
+      screen:
+        type: string
+        example: "MainActivity"
+        description: "Screen name for screen_view events"
+      action:
+        type: string
+        example: "touch_down"
+        description: "User action for interaction events"
+      x:
+        type: string
+        example: "614"
+        description: "X coordinate for touch events"
+      y:
+        type: string
+        example: "348"
+        description: "Y coordinate for touch events"
+      duration_ms:
+        type: string
+        example: "473"
+        description: "Duration of the event in milliseconds"
+
+  MobileLogScreen:
+    type: object
+    properties:
+      name:
+        type: string
+        example: "Splash Screen"
+        description: "Name of the screen"
+      start_time:
+        type: string
+        example: "2025-09-25T06:08:44Z"
+        description: "Screen start time in ISO8601 format"
+      end_time:
+        type: string
+        example: "2025-09-25T06:08:47Z"
+        description: "Screen end time in ISO8601 format"
+      duration_ms:
+        type: integer
+        example: 2634
+        description: "Screen duration in milliseconds"
+      events:
+        type: array
+        items:
+          $ref: '#/components/schemas/MobileLogEvent'
+        description: "Array of events that occurred on this screen"
+
+  MobileLogSession:
+    type: object
+    properties:
+      session_id:
+        type: string
+        example: "1758780524109"
+        description: "Unique session identifier"
+      start_time:
+        type: string
+        example: "2025-09-25T06:08:44Z"
+        description: "Session start time in ISO8601 format"
+      end_time:
+        type: string
+        example: "2025-09-25T06:08:47Z"
+        description: "Session end time in ISO8601 format"
+      device:
+        type: string
+        example: "Pixel 7 Pro"
+        description: "Device model information"
+      app_version:
+        type: string
+        example: "1.2.3 (45)"
+        description: "Mobile app version"
+      platform:
+        type: string
+        example: "android"
+        description: "Mobile platform (android/ios)"
+      screens:
+        type: array
+        items:
+          $ref: '#/components/schemas/MobileLogScreen'
+        description: "Array of screens visited during the session"
+
+  CreateMobileLogRequest:
+    type: object
+    required:
+      - session_id
+      - log_data
+    properties:
+      session_id:
+        type: string
+        example: "1758780524109"
+        description: "Unique session identifier"
+      device_id:
+        type: string
+        example: "test-device-123"
+        description: "Unique device identifier"
+      user_id:
+        type: string
+        example: "test-user-456"
+        description: "User identifier (optional)"
+      log_data:
+        $ref: '#/components/schemas/MobileLogSession'
+        description: "Complete session data including screens and events"
+
+  MobileLogResponse:
+    type: object
+    properties:
+      logId:
+        type: string
+        example: "log_1695630524109_abc123def"
+        description: "Unique log entry identifier"
+      sessionId:
+        type: string
+        example: "1758780524109"
+        description: "Session identifier"
+      deviceId:
+        type: string
+        example: "test-device-123"
+        description: "Device identifier"
+      userId:
+        type: string
+        example: "test-user-456"
+        description: "User identifier"
+      cognitoId:
+        type: string
+        example: "cognito-user-789"
+        description: "Cognito user identifier (if authenticated)"
+      logData:
+        $ref: '#/components/schemas/MobileLogSession'
+        description: "Complete session data"
+      logType:
+        type: string
+        example: "session"
+        description: "Type of log entry"
+      timestamp:
+        type: string
+        example: "2025-09-25T06:08:44Z"
+        description: "Log creation timestamp"
+      platform:
+        type: string
+        example: "mobile"
+        description: "Platform type"
+      metadata:
+        type: object
+        properties:
+          sessionStartTime:
+            type: string
+            example: "2025-09-25T06:08:44Z"
+          sessionEndTime:
+            type: string
+            example: "2025-09-25T06:08:47Z"
+          screenCount:
+            type: integer
+            example: 3
+        description: "Additional metadata about the session"
+      createdAt:
+        type: string
+        example: "2025-09-25T06:08:44Z"
+        description: "Record creation timestamp"
+      updatedAt:
+        type: string
+        example: "2025-09-25T06:08:44Z"
+        description: "Record last update timestamp"
+
+  MobileLogsListResponse:
+    type: object
+    properties:
+      logs:
+        type: array
+        items:
+          $ref: '#/components/schemas/MobileLogResponse'
+        description: "Array of mobile log entries"
+      count:
+        type: integer
+        example: 25
+        description: "Number of logs returned"

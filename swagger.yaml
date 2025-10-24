@@ -1,0 +1,4415 @@
+openapi: 3.0.3
+info:
+  title: App Demo Backend API
+  description: >
+    Comprehensive API documentation for App Demo Backend covering Authentication, User Management, Roles & Permissions,
+    KYC Verification, and Chat History Management.
+
+
+    ## Authentication
+
+    All endpoints (except auth endpoints) require JWT authentication via AWS Cognito tokens.
+
+
+    ## Features
+
+    - User registration and email verification
+
+    - OTP-based login system
+
+    - Role-based access control
+servers:
+  - url: http://localhost:5000
+    description: Development server
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Access Token from AWS Cognito
+  tags:
+    - name: Authentication
+      description: User authentication and authorization endpoints
+    - name: User Management
+      description: User profile and management endpoints
+    - name: Roles & Permissions
+      description: Role-based access control endpoints
+    - name: KYC Verification
+      description: Know Your Customer verification endpoints
+    - name: External Chat
+      description: External chat API integration endpoints
+    - name: Chat History
+      description: Chat history and thread management endpoints
+    - name: Chat Thread
+      description: Chat thread management and operations
+    - name: Discovery
+      description: Content discovery and recommendation endpoints
+    - name: Events
+      description: Event management and operations
+    - name: Bookings
+      description: Booking management and operations
+    - name: Bookmarks
+      description: Bookmark management and operations
+    - name: Likes
+      description: Like and reaction management
+    - name: Notifications
+      description: Notification system endpoints
+    - name: Recommendations
+      description: Content recommendation system
+    - name: Tickets
+      description: Support ticket management
+    - name: SLA Logs
+      description: Service Level Agreement logging and monitoring
+    - name: Mobile Logs
+      description: Mobile app analytics log ingestion
+    - name: Event Types
+      description: Event type management and categorization
+    - name: CRM Events
+      description: CRM event management and operations
+    - name: Waitlist Management
+      description: Waitlist user management and approval system
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        statusCode:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: Bad Request
+        error:
+          type: string
+          example: Validation failed
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Operation successful
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 37
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+        fullName:
+          type: string
+          example: Test User
+        phoneNumber:
+          type: string
+          example: '1234567890'
+        isKycVerified:
+          type: boolean
+          example: false
+        status:
+          type: string
+          enum:
+            - active
+            - inactive
+            - suspended
+            - pending_verification
+          example: active
+        emailVerifiedAt:
+          type: string
+          format: date-time
+          example: '2025-01-16T10:30:00.000Z'
+        roleId:
+          type: integer
+          example: 3
+        cognitoSub:
+          type: string
+          example: testuser@example.com
+        language:
+          type: string
+          example: en
+          description: User's preferred language code (e.g., 'en', 'ar', 'fr', 'en-US')
+          pattern: ^[a-z]{2}(-[A-Z]{2})?$
+        customView:
+          type: object
+          example:
+            responsive: auto
+          description: User's custom view preferences and settings - dynamic JSON object
+        createdAt:
+          type: string
+          format: date-time
+          example: '2025-01-16T10:25:00.000Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2025-01-16T10:30:00.000Z'
+        revokeAccess:
+          type: boolean
+          example: false
+          description: Flag to revoke user access - prevents authentication when true
+    UserWithPermissions:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            lastLoginAt:
+              type: string
+              format: date-time
+              example: '2025-01-16T10:35:00.000Z'
+            cognitoUsername:
+              type: string
+              example: testuser@example.com
+            role:
+              $ref: '#/components/schemas/Role'
+            permissions:
+              type: array
+              items:
+                $ref: '#/components/schemas/Permission'
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        name:
+          type: string
+          example: User
+        type:
+          type: string
+          example: user
+        description:
+          type: string
+          example: Standard user role
+        is_active:
+          type: boolean
+          example: true
+    Permission:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        resource:
+          type: string
+          example: users
+        action:
+          type: string
+          example: read
+    CognitoTokens:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          example: eyJraWQiOiJ...
+        idToken:
+          type: string
+          example: eyJraWQiOiJ...
+        refreshToken:
+          type: string
+          example: eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ...
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 3600
+    Pagination:
+      type: object
+      properties:
+        currentPage:
+          type: integer
+          example: 1
+        totalPages:
+          type: integer
+          example: 5
+        totalUsers:
+          type: integer
+          example: 50
+        usersPerPage:
+          type: integer
+          example: 10
+    SignupRequest:
+      type: object
+      required:
+        - email
+        - fullName
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Test User
+        phoneNumber:
+          type: string
+          example: '1234567890'
+        password:
+          type: string
+          minLength: 8
+          example: SecurePassword123!
+    SignupResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 201
+        message:
+          type: string
+          example: Registration successful. Please check your email for verification.
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Registration successful. Please check your email for verification code.
+            email:
+              type: string
+              example: testuser@example.com
+            userId:
+              type: integer
+              example: 37
+    EmailVerificationRequest:
+      type: object
+      required:
+        - email
+        - otp
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+        otp:
+          type: string
+          example: '123456'
+    EmailVerificationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Email verified successfully. You can now log in.
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Email verified successfully. You can now log in.
+            user:
+              $ref: '#/components/schemas/User'
+    ResendCodeRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+    ResendCodeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Verification email resent successfully
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Verification email resent successfully. Please check your email.
+            email:
+              type: string
+              example: testuser@example.com
+    LoginOTPRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+    LoginOTPResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Login OTP sent successfully via Cognito
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Login OTP sent successfully via Cognito
+            email:
+              type: string
+              example: testuser@example.com
+            challengeName:
+              type: string
+              example: SOFTWARE_TOKEN_MFA
+    VerifyLoginOTPRequest:
+      type: object
+      required:
+        - email
+        - otp
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+        otp:
+          type: string
+          example: '123456'
+    LoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Login successful. Cognito tokens provided.
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserWithPermissions'
+            cognitoTokens:
+              $ref: '#/components/schemas/CognitoTokens'
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          example: eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ...
+    RefreshTokenResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Cognito tokens refreshed successfully
+        data:
+          $ref: '#/components/schemas/CognitoTokens'
+    PasswordLoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+        password:
+          type: string
+          example: SecurePassword123!
+    SendPasswordResetOtpRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+    SendPasswordResetOtpResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Password reset OTP sent successfully via Cognito
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Password reset OTP sent to email
+            email:
+              type: string
+              example: testuser@example.com
+    ConfirmPasswordResetRequest:
+      type: object
+      required:
+        - email
+        - otp
+        - newPassword
+      properties:
+        email:
+          type: string
+          format: email
+          example: testuser@example.com
+        otp:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: ^[0-9]{6}$
+          example: '123456'
+        newPassword:
+          type: string
+          minLength: 8
+          example: NewSecurePassword123!
+    ConfirmPasswordResetResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Password reset successfully
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Password reset successfully
+            email:
+              type: string
+              example: testuser@example.com
+    WaitlistSignupRequest:
+      type: object
+      required:
+        - email
+        - password
+        - token
+      properties:
+        email:
+          type: string
+          format: email
+          description: User's email address (must be in approved waitlist)
+          example: waitlist@example.com
+        password:
+          type: string
+          minLength: 8
+          description: Password with minimum 8 characters, containing uppercase, lowercase, number, and special character
+          pattern: ^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{}|;':",./<>?~])
+          example: SecurePassword123!
+        token:
+          type: string
+          description: 'Unique waitlist token received after approval (format: WL-{timestamp}-{random}-{checksum})'
+          pattern: ^WL-\d{13}-[a-f0-9]{8}-[a-f0-9]{4}$
+          example: WL-1699564800000-a1b2c3d4-e5f6
+    WaitlistSignupLinkRequest:
+      type: object
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+          description: Unique waitlist token from email link (email is extracted automatically)
+          pattern: ^WL-\d{13}-[a-f0-9]{8}-[a-f0-9]{4}$
+          example: WL-1699564800000-a1b2c3d4-e5f6
+        password:
+          type: string
+          minLength: 8
+          description: Password with minimum 8 characters, containing uppercase, lowercase, number, and special character
+          pattern: ^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{}|;':",./<>?~])
+          example: SecurePassword123!
+    WaitlistSignupResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 201
+        message:
+          type: string
+          example: Waitlist signup successful. You are now logged in.
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Waitlist signup successful. You are now logged in.
+            email:
+              type: string
+              example: user@example.com
+            userId:
+              type: integer
+              example: 123
+            user:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  example: 123
+                email:
+                  type: string
+                  example: user@example.com
+                fullName:
+                  type: string
+                  example: John Doe
+                language:
+                  type: string
+                  example: en
+                status:
+                  type: string
+                  example: active
+    GoogleSignInResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+          description: Indicates if the request was successful
+        statusCode:
+          type: integer
+          example: 200
+          description: HTTP status code
+        message:
+          type: string
+          example: Google OAuth authorization URL generated. You will be redirected directly to Google to select your account.
+          description: Human-readable message describing the result
+        data:
+          type: object
+          required:
+            - authUrl
+            - state
+            - accountSelection
+            - method
+          properties:
+            authUrl:
+              type: string
+              format: uri
+              description: Complete Google OAuth authorization URL with all required parameters
+              example: >-
+                https://accounts.google.com/o/oauth2/v2/auth?client_id=123456789.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=email%20profile%20openid&access_type=offline&prompt=select_account&include_granted_scopes=true&state=abc123def456
+            state:
+              type: string
+              description: CSRF protection state parameter (randomly generated)
+              example: abc123def456
+              pattern: ^[a-f0-9]{32}$
+            accountSelection:
+              type: boolean
+              description: Flag indicating that Google will show account selection page
+              example: true
+            method:
+              type: string
+              description: Authentication method identifier
+              example: direct_google_oauth
+              enum:
+                - direct_google_oauth
+    GoogleCallbackResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+          description: Indicates if the authentication was successful
+        statusCode:
+          type: integer
+          example: 200
+          description: HTTP status code
+        message:
+          type: string
+          example: Google sign-in successful
+          description: Human-readable message describing the result
+        data:
+          type: object
+          required:
+            - user
+            - tokens
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+              description: Authenticated user information
+            tokens:
+              type: object
+              required:
+                - accessToken
+                - refreshToken
+                - idToken
+                - expiresIn
+                - tokenType
+              properties:
+                accessToken:
+                  type: string
+                  description: JWT access token for API authentication
+                  example: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
+                refreshToken:
+                  type: string
+                  description: JWT refresh token for obtaining new access tokens
+                  example: eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ...
+                idToken:
+                  type: string
+                  description: JWT ID token containing user identity information
+                  example: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
+                expiresIn:
+                  type: integer
+                  description: Token expiration time in seconds
+                  example: 3600
+                  minimum: 1
+                tokenType:
+                  type: string
+                  description: Token type (always 'Bearer' for JWT tokens)
+                  example: Bearer
+                  enum:
+                    - Bearer
+    GoogleOAuthErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+          description: Always false for error responses
+        statusCode:
+          type: integer
+          description: HTTP status code
+          example: 400
+        message:
+          type: string
+          description: Human-readable error message
+          example: Authorization code is required
+        error:
+          type: string
+          description: Detailed error information
+          example: The authorization code parameter is missing from the request
+      required:
+        - success
+        - statusCode
+        - message
+    GoogleOAuthConfigurationError:
+      allOf:
+        - $ref: '#/components/schemas/GoogleOAuthErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              example: 500
+            message:
+              type: string
+              example: Google OAuth is not properly configured. Please check your environment variables.
+            error:
+              type: string
+              example: >-
+                Missing required environment variables: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET,
+                GOOGLE_OAUTH_REDIRECT_URI
+    GoogleOAuthWaitlistError:
+      allOf:
+        - $ref: '#/components/schemas/GoogleOAuthErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              example: 403
+            message:
+              type: string
+              example: Your email is not on our waitlist. Please join the waitlist first.
+            error:
+              type: string
+              example: Email address not found in waitlist
+    GoogleOAuthTokenError:
+      allOf:
+        - $ref: '#/components/schemas/GoogleOAuthErrorResponse'
+        - type: object
+          properties:
+            statusCode:
+              type: integer
+              example: 401
+            message:
+              type: string
+              example: 'Google OAuth error: invalid_grant'
+            error:
+              type: string
+              example: The authorization code has expired or been used already
+    CreateUserRequest:
+      type: object
+      required:
+        - email
+        - fullName
+        - roleId
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: newuser@example.com
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: New User
+        phoneNumber:
+          type: string
+          example: '1234567890'
+        roleId:
+          type: integer
+          example: 3
+        password:
+          type: string
+          minLength: 8
+          example: SecurePassword123!
+    CreateUserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 201
+        message:
+          type: string
+          example: User created successfully and welcome email sent
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserWithPermissions'
+            createdBy:
+              type: integer
+              example: 1
+            createdAt:
+              type: string
+              format: date-time
+              example: '2025-01-16T11:00:00.000Z'
+    UserProfileResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: User profile retrieved successfully
+        data:
+          $ref: '#/components/schemas/UserWithPermissions'
+    UsersListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Users retrieved successfully
+        data:
+          type: object
+          properties:
+            users:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserWithPermissions'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+    UserTokensResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: User tokens retrieved successfully
+        data:
+          type: object
+          properties:
+            hasAccessToken:
+              type: boolean
+              example: true
+            hasIdToken:
+              type: boolean
+              example: true
+            hasRefreshToken:
+              type: boolean
+              example: true
+            tokenType:
+              type: string
+              example: Bearer
+            expiresIn:
+              type: integer
+              example: 3600
+    ToggleAccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Access revoked successfully for user example@email.com
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserWithPermissions'
+            action:
+              type: string
+              enum:
+                - access_revoked
+                - access_restored
+              example: access_revoked
+            performedBy:
+              type: integer
+              example: 1
+            performedAt:
+              type: string
+              format: date-time
+              example: '2025-01-27T10:30:00.000Z'
+            previousState:
+              type: string
+              enum:
+                - active
+                - revoked
+              example: active
+            newState:
+              type: string
+              enum:
+                - active
+                - revoked
+              example: revoked
+    ChangeLanguageRequest:
+      type: object
+      required:
+        - language
+      properties:
+        language:
+          type: string
+          minLength: 2
+          maxLength: 10
+          pattern: ^[a-z]{2}(-[A-Z]{2})?$
+          example: ar
+          description: Language code in ISO 639-1 format (e.g., 'en', 'ar', 'fr', 'en-US')
+    ChangeLanguageResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Language preference updated to ar
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserWithPermissions'
+    UpdateCustomViewRequest:
+      type: object
+      required:
+        - customView
+      properties:
+        customView:
+          type: object
+          description: Dynamic JSON object for custom view preferences and settings. Can contain any key-value pairs.
+          example:
+            responsive: auto
+            theme: dark
+            layout: grid
+            itemsPerPage: 20
+    CustomViewResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Custom view settings updated successfully
+        data:
+          type: object
+          properties:
+            customView:
+              type: object
+              description: User's custom view preferences and settings
+              example:
+                responsive: auto
+                theme: dark
+                layout: grid
+                itemsPerPage: 20
+            updatedAt:
+              type: string
+              format: date-time
+              example: '2025-01-16T12:30:00.000Z'
+    CreateRoleRequest:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 50
+          example: KYC Reviewer
+        type:
+          type: string
+          enum:
+            - admin
+            - moderator
+            - user
+            - kyc_reviewer
+            - super_admin
+          example: kyc_reviewer
+        description:
+          type: string
+          maxLength: 500
+          example: Can review and approve KYC documents
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionRequest'
+    UpdateRoleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 50
+          example: Senior KYC Reviewer
+        description:
+          type: string
+          maxLength: 500
+          example: Senior level KYC reviewer with additional permissions
+        is_active:
+          type: boolean
+          example: true
+    RoleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/RoleWithPermissions'
+        message:
+          type: string
+          example: Role retrieved successfully
+    RoleWithPermissions:
+      allOf:
+        - $ref: '#/components/schemas/Role'
+        - type: object
+          properties:
+            created_at:
+              type: string
+              format: date-time
+              example: '2024-01-01T00:00:00.000Z'
+            updated_at:
+              type: string
+              format: date-time
+              example: '2024-01-01T00:00:00.000Z'
+            permissions:
+              type: array
+              items:
+                $ref: '#/components/schemas/PermissionWithId'
+    RolesListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            roles:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleWithPermissions'
+            pagination:
+              type: object
+              properties:
+                currentPage:
+                  type: integer
+                  example: 1
+                totalPages:
+                  type: integer
+                  example: 3
+                totalRoles:
+                  type: integer
+                  example: 25
+                rolesPerPage:
+                  type: integer
+                  example: 10
+                hasNext:
+                  type: boolean
+                  example: true
+                hasPrev:
+                  type: boolean
+                  example: false
+        message:
+          type: string
+          example: Roles retrieved successfully
+    AssignRoleRequest:
+      type: object
+      required:
+        - userId
+        - roleId
+      properties:
+        userId:
+          type: integer
+          example: 1
+        roleId:
+          type: integer
+          example: 2
+    AssignRoleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            email:
+              type: string
+              example: user@example.com
+            roleId:
+              type: integer
+              example: 2
+            role:
+              $ref: '#/components/schemas/Role'
+        message:
+          type: string
+          example: Role assigned successfully
+    RoleUsersResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            users:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 1
+                  email:
+                    type: string
+                    example: user@example.com
+                  roleId:
+                    type: integer
+                    example: 2
+                  role:
+                    $ref: '#/components/schemas/Role'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+        message:
+          type: string
+          example: Users retrieved successfully
+    ChangeRoleRequest:
+      type: object
+      required:
+        - roleId
+      properties:
+        roleId:
+          type: integer
+          example: 2
+    ChangeRoleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: User role changed successfully
+        data:
+          type: object
+          properties:
+            userId:
+              type: integer
+              example: 1
+            oldRoleId:
+              type: integer
+              example: 3
+            newRoleId:
+              type: integer
+              example: 2
+            oldRole:
+              $ref: '#/components/schemas/Role'
+            newRole:
+              $ref: '#/components/schemas/Role'
+            changedAt:
+              type: string
+              format: date-time
+              example: '2024-01-15T10:30:00.000Z'
+            changedBy:
+              type: integer
+              example: 1
+    PermissionRequest:
+      type: object
+      required:
+        - resource
+        - action
+      properties:
+        resource:
+          type: string
+          enum:
+            - users
+            - kyc_verifications
+            - roles
+            - permissions
+            - system_settings
+            - reports
+            - audit_logs
+          example: kyc_verifications
+        action:
+          type: string
+          enum:
+            - create
+            - read
+            - update
+            - delete
+            - approve
+            - reject
+            - export
+          example: read
+    PermissionWithId:
+      allOf:
+        - $ref: '#/components/schemas/Permission'
+        - type: object
+          properties:
+            roleId:
+              type: integer
+              example: 2
+            created_at:
+              type: string
+              format: date-time
+              example: '2024-01-01T00:00:00.000Z'
+    PermissionsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            resources:
+              type: array
+              items:
+                type: string
+              example:
+                - users
+                - kyc_verifications
+                - roles
+                - permissions
+                - system_settings
+                - reports
+                - audit_logs
+            actions:
+              type: array
+              items:
+                type: string
+              example:
+                - create
+                - read
+                - update
+                - delete
+                - approve
+                - reject
+                - export
+            permissionMatrix:
+              type: array
+              items:
+                type: object
+                properties:
+                  resource:
+                    type: string
+                    example: users
+                  availableActions:
+                    type: array
+                    items:
+                      type: string
+                    example:
+                      - create
+                      - read
+                      - update
+                      - delete
+                      - approve
+                      - reject
+                      - export
+        message:
+          type: string
+          example: Available permissions retrieved successfully
+    RolePermissionsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            role:
+              $ref: '#/components/schemas/Role'
+            permissions:
+              type: array
+              items:
+                $ref: '#/components/schemas/PermissionWithId'
+        message:
+          type: string
+          example: Role permissions retrieved successfully
+    CreatePermissionRequest:
+      type: object
+      required:
+        - resource
+        - action
+      properties:
+        resource:
+          type: string
+          enum:
+            - users
+            - kyc_verifications
+            - roles
+            - permissions
+            - system_settings
+            - reports
+            - audit_logs
+          example: kyc_verifications
+        action:
+          type: string
+          enum:
+            - create
+            - read
+            - update
+            - delete
+            - approve
+            - reject
+            - export
+          example: approve
+    AddPermissionRequest:
+      type: object
+      required:
+        - resource
+        - action
+      properties:
+        resource:
+          type: string
+          enum:
+            - users
+            - kyc_verifications
+            - roles
+            - permissions
+            - system_settings
+            - reports
+            - audit_logs
+          example: kyc_verifications
+        action:
+          type: string
+          enum:
+            - create
+            - read
+            - update
+            - delete
+            - approve
+            - reject
+            - export
+          example: approve
+    PermissionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/PermissionWithId'
+        message:
+          type: string
+          example: Permission added successfully
+    UpdatePermissionsRequest:
+      type: object
+      required:
+        - permissions
+      properties:
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionRequest'
+    PermissionCheckResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            userId:
+              type: integer
+              example: 1
+            resource:
+              type: string
+              example: kyc_verifications
+            action:
+              type: string
+              example: approve
+            hasPermission:
+              type: boolean
+              example: true
+        message:
+          type: string
+          example: Permission check completed
+    MobileLogEvent:
+      type: object
+      properties:
+        event:
+          type: string
+          example: screen_view
+          description: Type of event (app_opened, screen_view, etc.)
+        timestamp:
+          type: string
+          description: ISO8601 or device timestamp
+          example: '2025-09-25T06:08:44Z'
+        screen:
+          type: string
+          example: MainActivity
+          description: Screen name for screen_view events
+        action:
+          type: string
+          example: touch_down
+          description: User action for interaction events
+        x:
+          type: string
+          example: '614'
+          description: X coordinate for touch events
+        'y':
+          type: string
+          example: '348'
+          description: Y coordinate for touch events
+        duration_ms:
+          type: string
+          example: '473'
+          description: Duration of the event in milliseconds
+    MobileLogScreen:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Splash Screen
+          description: Name of the screen
+        start_time:
+          type: string
+          example: '2025-09-25T06:08:44Z'
+          description: Screen start time in ISO8601 format
+        end_time:
+          type: string
+          example: '2025-09-25T06:08:47Z'
+          description: Screen end time in ISO8601 format
+        duration_ms:
+          type: integer
+          example: 2634
+          description: Screen duration in milliseconds
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/MobileLogEvent'
+          description: Array of events that occurred on this screen
+    MobileLogSession:
+      type: object
+      properties:
+        session_id:
+          type: string
+          example: '1758780524109'
+          description: Unique session identifier
+        start_time:
+          type: string
+          example: '2025-09-25T06:08:44Z'
+          description: Session start time in ISO8601 format
+        end_time:
+          type: string
+          example: '2025-09-25T06:08:47Z'
+          description: Session end time in ISO8601 format
+        device:
+          type: string
+          example: Pixel 7 Pro
+          description: Device model information
+        app_version:
+          type: string
+          example: 1.2.3 (45)
+          description: Mobile app version
+        platform:
+          type: string
+          example: android
+          description: Mobile platform (android/ios)
+        screens:
+          type: array
+          items:
+            $ref: '#/components/schemas/MobileLogScreen'
+          description: Array of screens visited during the session
+    CreateMobileLogRequest:
+      type: object
+      required:
+        - session_id
+        - log_data
+      properties:
+        session_id:
+          type: string
+          example: '1758780524109'
+          description: Unique session identifier
+        device_id:
+          type: string
+          example: test-device-123
+          description: Unique device identifier
+        user_id:
+          type: string
+          example: test-user-456
+          description: User identifier (optional)
+        log_data:
+          $ref: '#/components/schemas/MobileLogSession'
+          description: Complete session data including screens and events
+    MobileLogResponse:
+      type: object
+      properties:
+        logId:
+          type: string
+          example: log_1695630524109_abc123def
+          description: Unique log entry identifier
+        sessionId:
+          type: string
+          example: '1758780524109'
+          description: Session identifier
+        deviceId:
+          type: string
+          example: test-device-123
+          description: Device identifier
+        userId:
+          type: string
+          example: test-user-456
+          description: User identifier
+        cognitoId:
+          type: string
+          example: cognito-user-789
+          description: Cognito user identifier (if authenticated)
+        logData:
+          $ref: '#/components/schemas/MobileLogSession'
+          description: Complete session data
+        logType:
+          type: string
+          example: session
+          description: Type of log entry
+        timestamp:
+          type: string
+          example: '2025-09-25T06:08:44Z'
+          description: Log creation timestamp
+        platform:
+          type: string
+          example: mobile
+          description: Platform type
+        metadata:
+          type: object
+          properties:
+            sessionStartTime:
+              type: string
+              example: '2025-09-25T06:08:44Z'
+            sessionEndTime:
+              type: string
+              example: '2025-09-25T06:08:47Z'
+            screenCount:
+              type: integer
+              example: 3
+          description: Additional metadata about the session
+        createdAt:
+          type: string
+          example: '2025-09-25T06:08:44Z'
+          description: Record creation timestamp
+        updatedAt:
+          type: string
+          example: '2025-09-25T06:08:44Z'
+          description: Record last update timestamp
+    MobileLogsListResponse:
+      type: object
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/MobileLogResponse'
+          description: Array of mobile log entries
+        count:
+          type: integer
+          example: 25
+          description: Number of logs returned
+    CreateWaitlistUserRequest:
+      type: object
+      required:
+        - email
+        - fullName
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: user@example.com
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: ^[a-zA-Z\s\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+$
+          example: John Doe
+        phoneNumber:
+          type: string
+          minLength: 10
+          maxLength: 20
+          pattern: ^[+]?[1-9][\d]{0,15}$
+          example: '+1234567890'
+        message:
+          type: string
+          maxLength: 1000
+          example: I'm excited to join the waitlist!
+        language:
+          type: string
+          minLength: 2
+          maxLength: 10
+          pattern: ^[a-z]{2}(-[A-Z]{2})?$
+          example: en
+          description: Preferred language code (e.g., 'en', 'ar', 'fr', 'en-US')
+    WaitlistUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        fullName:
+          type: string
+          example: John Doe
+        phoneNumber:
+          type: string
+          nullable: true
+          example: '+1234567890'
+        message:
+          type: string
+          nullable: true
+          example: I'm excited to join the waitlist!
+        isApproved:
+          type: boolean
+          example: false
+        emailVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2024-01-15T10:30:00.000Z'
+        currentStatus:
+          type: string
+          enum:
+            - pending
+            - approved
+            - rejected
+            - onboarded
+          example: pending
+          description: Current status of the waitlist user
+        language:
+          type: string
+          example: en
+          description: User's preferred language code (e.g., 'en', 'ar', 'fr', 'en-US')
+        statusTracking:
+          type: object
+          nullable: true
+          description: JSON object tracking status transitions
+          properties:
+            '1':
+              type: string
+              example: pending
+              description: Status when email verification is completed
+            '2':
+              type: string
+              example: approved
+              description: Status when admin approves the user
+            '3':
+              type: string
+              example: rejected
+              description: Status when admin rejects the user
+            '4':
+              type: string
+              example: onboarded
+              description: Status when user completes onboarding process
+          example:
+            '1': pending
+            '2': approved
+        createdAt:
+          type: string
+          format: date-time
+          example: '2024-01-15T10:30:00.000Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2024-01-15T10:30:00.000Z'
+    WaitlistUserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Waitlist user retrieved successfully
+        data:
+          type: object
+          properties:
+            waitlistUser:
+              $ref: '#/components/schemas/WaitlistUser'
+    WaitlistUsersResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Waitlist users retrieved successfully
+        data:
+          type: object
+          properties:
+            waitlistUsers:
+              type: array
+              items:
+                $ref: '#/components/schemas/WaitlistUser'
+            pagination:
+              type: object
+              properties:
+                currentPage:
+                  type: integer
+                  example: 1
+                totalPages:
+                  type: integer
+                  example: 3
+                totalUsers:
+                  type: integer
+                  example: 25
+                usersPerPage:
+                  type: integer
+                  example: 10
+                hasNext:
+                  type: boolean
+                  example: true
+                hasPrev:
+                  type: boolean
+                  example: false
+    WaitlistStatsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Waitlist statistics retrieved successfully
+        data:
+          type: object
+          properties:
+            stats:
+              type: object
+              properties:
+                total:
+                  type: integer
+                  example: 100
+                approved:
+                  type: integer
+                  example: 25
+                pending:
+                  type: integer
+                  example: 75
+                approvalRate:
+                  type: string
+                  example: '25.00'
+                statusBreakdown:
+                  type: object
+                  additionalProperties:
+                    type: integer
+                  example:
+                    pending: 50
+                    approved: 25
+                    rejected: 15
+                    onboarded: 10
+    CreateWaitlistUserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 201
+        message:
+          type: string
+          example: Successfully added to waitlist
+        data:
+          type: object
+          properties:
+            waitlistUser:
+              $ref: '#/components/schemas/WaitlistUser'
+    ApproveWaitlistUserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Waitlist user approved successfully and welcome email sent
+        data:
+          type: object
+          properties:
+            waitlistUser:
+              $ref: '#/components/schemas/WaitlistUser'
+    DisapproveWaitlistUserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Waitlist user disapproved successfully
+        data:
+          type: object
+          properties:
+            waitlistUser:
+              $ref: '#/components/schemas/WaitlistUser'
+    DeleteWaitlistUserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Waitlist user deleted successfully
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Waitlist user deleted successfully
+    VerifyWaitlistEmailRequest:
+      type: object
+      required:
+        - email
+        - otp
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: testuser@example.com
+        otp:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: ^[0-9]{6}$
+          example: '123456'
+    VerifyWaitlistEmailResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Email verified successfully
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Email verified successfully
+            waitlistUser:
+              $ref: '#/components/schemas/WaitlistUser'
+    ResendWaitlistVerificationRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: testuser@example.com
+    ResendWaitlistVerificationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Verification email sent successfully
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Verification email sent successfully. Please check your email for the verification code.
+            email:
+              type: string
+              format: email
+              example: testuser@example.com
+            expiresAt:
+              type: string
+              format: date-time
+              example: '2024-01-15T10:30:00.000Z'
+    UpdateWaitlistUserStatusRequest:
+      type: object
+      required:
+        - currentStatus
+      properties:
+        currentStatus:
+          type: string
+          enum:
+            - pending
+            - approved
+            - rejected
+            - onboarded
+          example: approved
+          description: New status for the waitlist user
+    UpdateWaitlistUserStatusResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: Waitlist user status updated to approved successfully
+        data:
+          type: object
+          properties:
+            waitlistUser:
+              $ref: '#/components/schemas/WaitlistUser'
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+            - unhealthy
+          example: healthy
+          description: Overall health status of the system
+        timestamp:
+          type: string
+          format: date-time
+          example: '2024-01-15T10:30:00.000Z'
+          description: Current server timestamp
+        uptime:
+          type: number
+          example: 3600
+          description: Server uptime in seconds
+        version:
+          type: string
+          example: 1.0.0
+          description: API version
+        environment:
+          type: string
+          example: development
+          description: Current environment (development, staging, production)
+        database:
+          type: string
+          example: connected
+          description: Database connection status
+        services:
+          type: object
+          properties:
+            database:
+              type: string
+              example: healthy
+              description: Database service health
+            redis:
+              type: string
+              example: healthy
+              description: Redis service health
+            aws:
+              type: string
+              example: healthy
+              description: AWS services health
+          description: Individual service health status
+        errors:
+          type: array
+          items:
+            type: string
+          example:
+            - Database connection failed
+          description: List of errors if any services are unhealthy
+    UnhealthyResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: unhealthy
+        timestamp:
+          type: string
+          format: date-time
+          example: '2024-01-15T10:30:00.000Z'
+        errors:
+          type: array
+          items:
+            type: string
+          example:
+            - Database connection failed
+            - Redis service unavailable
+          description: List of service errors
+paths:
+  /api/v1/auth/signup:
+    post:
+      tags:
+        - Authentication
+      summary: User Registration
+      description: Register a new user in both local database and AWS Cognito
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+            example:
+              email: testuser@example.com
+              fullName: Test User
+              phoneNumber: '+1234567890'
+              password: SecurePassword123!
+      responses:
+        '201':
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/verify-email:
+    post:
+      tags:
+        - Authentication
+      summary: Email Verification
+      description: Verify email using the confirmation code sent by Cognito
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationRequest'
+            example:
+              email: testuser@example.com
+              otp: '123456'
+      responses:
+        '200':
+          description: Email verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailVerificationResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/resend-confirmation-code:
+    post:
+      tags:
+        - Authentication
+      summary: Resend Verification Code
+      description: Resend verification email if user didn't receive it
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendCodeRequest'
+            example:
+              email: testuser@example.com
+      responses:
+        '200':
+          description: Verification email resent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResendCodeResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/send-login-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Send Login OTP
+      description: Send login OTP to user's email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginOTPRequest'
+            example:
+              email: testuser@example.com
+      responses:
+        '200':
+          description: Login OTP sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginOTPResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/verify-login-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Verify Login OTP
+      description: Verify OTP and complete login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyLoginOTPRequest'
+            example:
+              email: testuser@example.com
+              otp: '123456'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/refresh-cognito:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh Cognito Tokens
+      description: Refresh expired access tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+            example:
+              refreshToken: eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ...
+      responses:
+        '200':
+          description: Tokens refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshTokenResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/signin-via-password:
+    post:
+      tags:
+        - Authentication
+      summary: Password-based Sign In
+      description: Sign in using email and password (alternative authentication method)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordLoginRequest'
+            example:
+              email: testuser@example.com
+              password: SecurePassword123!
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/send-password-reset-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Send Password Reset OTP
+      description: Send a password reset OTP to the user's email address
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendPasswordResetOtpRequest'
+            example:
+              email: testuser@example.com
+      responses:
+        '200':
+          description: Password reset OTP sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendPasswordResetOtpResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/confirm-password-reset:
+    post:
+      tags:
+        - Authentication
+      summary: Confirm Password Reset
+      description: Confirm password reset using the OTP received via email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPasswordResetRequest'
+            example:
+              email: testuser@example.com
+              otp: '123456'
+              newPassword: NewSecurePassword123!
+      responses:
+        '200':
+          description: Password reset successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfirmPasswordResetResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/auth/google/signin:
+    get:
+      tags:
+        - Authentication
+      summary: Google OAuth Sign In
+      description: >
+        Initiate Google OAuth sign-in process. Returns a Google OAuth authorization URL that redirects users to Google's
+        account selection page.
+
+
+        **Flow:**
+
+        1. User clicks "Sign in with Google"
+
+        2. Frontend calls this endpoint
+
+        3. Backend returns Google OAuth URL
+
+        4. Frontend redirects user to Google
+
+        5. User selects account and authorizes
+
+        6. Google redirects to `/api/v1/auth/google/callback`
+
+
+        **Requirements:**
+
+        - User must be on the waitlist and approved
+
+        - Google OAuth must be properly configured
+      security: []
+      responses:
+        '200':
+          description: Google OAuth URL generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleSignInResponse'
+              example:
+                success: true
+                message: >-
+                  Google OAuth authorization URL generated. You will be redirected directly to Google to select your
+                  account.
+                data:
+                  authUrl: >-
+                    https://accounts.google.com/o/oauth2/v2/auth?client_id=123456789.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=email%20profile%20openid&access_type=offline&prompt=select_account&include_granted_scopes=true&state=abc123def456
+                  state: abc123def456
+                  accountSelection: true
+                  method: direct_google_oauth
+        '500':
+          description: Failed to generate Google OAuth URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                configuration_error:
+                  summary: Google OAuth not configured
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: Google OAuth is not properly configured. Please check your environment variables.
+                    error: >-
+                      Missing required environment variables: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET,
+                      GOOGLE_OAUTH_REDIRECT_URI
+                service_error:
+                  summary: Service error
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: Failed to generate Google OAuth URL. Please check your configuration.
+                    error: Internal server error
+  /api/v1/auth/google/callback:
+    get:
+      tags:
+        - Authentication
+      summary: Google OAuth Callback
+      description: >
+        Handle Google OAuth callback after user authorization. This endpoint processes the authorization code from
+        Google and completes the authentication.
+
+
+        **This endpoint is called by Google after user authorization.**
+
+
+        **Process:**
+
+        1. Validates authorization code from Google
+
+        2. Exchanges code for access tokens
+
+        3. Retrieves user information from Google
+
+        4. Checks if user is on approved waitlist
+
+        5. Creates new user or logs in existing user
+
+        6. Returns user data and authentication tokens
+
+
+        **Requirements:**
+
+        - User must be on the waitlist and approved
+
+        - Valid authorization code from Google
+
+        - Google OAuth must be properly configured
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          description: Authorization code from Google OAuth
+          schema:
+            type: string
+            example: 4/0AX4XfWh...
+        - name: state
+          in: query
+          required: false
+          description: State parameter for CSRF protection (optional)
+          schema:
+            type: string
+            example: abc123def456
+        - name: error
+          in: query
+          required: false
+          description: Error parameter if OAuth authorization failed
+          schema:
+            type: string
+            example: access_denied
+        - name: error_description
+          in: query
+          required: false
+          description: Human-readable error description
+          schema:
+            type: string
+            example: The user denied the request
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleCallbackResponse'
+              example:
+                success: true
+                message: Google sign-in successful
+                data:
+                  user:
+                    id: 123e4567-e89b-12d3-a456-426614174000
+                    email: user@gmail.com
+                    fullName: John Doe
+                    phoneNumber: '+1234567890'
+                    isEmailVerified: true
+                    role: user
+                    createdAt: '2024-01-01T00:00:00.000Z'
+                    updatedAt: '2024-01-01T00:00:00.000Z'
+                  tokens:
+                    accessToken: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
+                    refreshToken: eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ...
+                    idToken: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
+                    expiresIn: 3600
+                    tokenType: Bearer
+        '400':
+          description: Bad Request - Missing or invalid authorization code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing_code:
+                  summary: Missing authorization code
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: Authorization code is required
+                    error: The authorization code parameter is missing from the request
+                invalid_code:
+                  summary: Invalid authorization code
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: Invalid authorization code
+                    error: The provided authorization code is invalid or expired
+        '401':
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                token_exchange_failed:
+                  summary: Token exchange failed
+                  value:
+                    success: false
+                    statusCode: 401
+                    message: 'Google OAuth error: invalid_grant'
+                    error: The authorization code has expired or been used already
+                user_info_failed:
+                  summary: Failed to get user info
+                  value:
+                    success: false
+                    statusCode: 401
+                    message: 'Google API error: invalid_token'
+                    error: The access token is invalid or expired
+        '403':
+          description: Access denied - User not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                not_on_waitlist:
+                  summary: Email not on waitlist
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: Your email is not on our waitlist. Please join the waitlist first.
+                    error: Email address not found in waitlist
+                waitlist_not_approved:
+                  summary: Waitlist not approved
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: Your waitlist application is still pending approval. Please wait for approval before signing in.
+                    error: Waitlist application pending approval
+                user_denied_access:
+                  summary: User denied access
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: Access denied by user
+                    error: The user denied the request
+        '500':
+          description: Internal server error during authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                configuration_error:
+                  summary: Google OAuth not configured
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: Google OAuth is not properly configured
+                    error: Missing required environment variables
+                database_error:
+                  summary: Database error
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: Failed to process authentication
+                    error: Database connection error
+                google_api_error:
+                  summary: Google API error
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: 'Google API error: server_error'
+                    error: Temporary error from Google OAuth service
+  /api/v1/users/me:
+    get:
+      tags:
+        - User Management
+      summary: Get Current User Profile
+      description: Get the current authenticated user's profile information
+      responses:
+        '200':
+          description: User profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/me/custom-view:
+    put:
+      tags:
+        - User Management
+      summary: Update Custom View Settings
+      description: Update the current user's custom view preferences and settings
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCustomViewRequest'
+      responses:
+        '200':
+          description: Custom view settings updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomViewResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/all:
+    get:
+      tags:
+        - User Management
+      summary: Get All Verified Users
+      description: Get all verified users with pagination and filtering options (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Users per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: status
+          in: query
+          description: Filter by status
+          required: false
+          schema:
+            type: string
+            enum:
+              - active
+              - inactive
+              - suspended
+        - name: role
+          in: query
+          description: Filter by role ID
+          required: false
+          schema:
+            type: integer
+        - name: search
+          in: query
+          description: Search by email, full name, or ID number
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Users retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersListResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users:
+    post:
+      tags:
+        - User Management
+      summary: Create User
+      description: Create a new user with a specific role (Admin only)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+            example:
+              email: newuser@example.com
+              fullName: New User
+              phoneNumber: '1234567890'
+              roleId: 3
+              password: SecurePassword123!
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateUserResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/me/tokens:
+    get:
+      tags:
+        - User Management
+      summary: Get Current User Tokens
+      description: Get current user's stored Cognito tokens
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User tokens retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserTokensResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No tokens found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/{id}:
+    get:
+      tags:
+        - User Management
+      summary: Get User by ID
+      description: Get a specific user by their ID (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags:
+        - User Management
+      summary: Update Current User Profile
+      description: Update current user's profile information
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            example:
+              fullName: Updated Name
+              phoneNumber: '9876543210'
+      responses:
+        '200':
+          description: User profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/{userId}/role:
+    put:
+      tags:
+        - User Management
+      summary: Change User Role
+      description: Change a user's role (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+            example:
+              roleId: 2
+      responses:
+        '200':
+          description: User role changed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRoleResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User or role not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/{userId}/active-inactive:
+    put:
+      tags:
+        - User Management
+      summary: Toggle User Access
+      description: >-
+        Unified endpoint to revoke or restore user access based on current state. Automatically determines action based
+        on current revokeAccess status (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User access toggled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToggleAccessResponse'
+        '400':
+          description: Bad Request (trying to modify own access)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/users/me/language:
+    put:
+      tags:
+        - User Management
+      summary: Change User Language Preference
+      description: Change the current authenticated user's language preference
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeLanguageRequest'
+            example:
+              language: ar
+      responses:
+        '200':
+          description: Language preference updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeLanguageResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/roles:
+    get:
+      tags:
+        - Roles & Permissions
+      summary: Get All Roles
+      description: Retrieve all roles with their permissions, pagination, and filtering options
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Items per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: search
+          in: query
+          description: Search by role name or description
+          required: false
+          schema:
+            type: string
+        - name: is_active
+          in: query
+          description: Filter by active status
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Roles retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolesListResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Roles & Permissions
+      summary: Create New Role
+      description: Create a new role with optional permissions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+            example:
+              name: KYC Reviewer
+              type: kyc_reviewer
+              description: Can review and approve KYC documents
+              permissions:
+                - resource: kyc_verifications
+                  action: read
+                - resource: kyc_verifications
+                  action: approve
+      responses:
+        '201':
+          description: Role created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/roles/{id}:
+    get:
+      tags:
+        - Roles & Permissions
+      summary: Get Role by ID
+      description: Retrieve a specific role by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Role retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Role not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags:
+        - Roles & Permissions
+      summary: Update Role
+      description: Update role information
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleRequest'
+            example:
+              name: Senior KYC Reviewer
+              description: Senior level KYC reviewer with additional permissions
+              is_active: true
+      responses:
+        '200':
+          description: Role updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Role not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+        - Roles & Permissions
+      summary: Delete Role
+      description: Delete a role (only if no users are assigned to it)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Role deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Role not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/roles/assign:
+    post:
+      tags:
+        - Roles & Permissions
+      summary: Assign Role to User
+      description: Assign a role to a specific user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRoleRequest'
+            example:
+              userId: 1
+              roleId: 2
+      responses:
+        '200':
+          description: Role assigned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignRoleResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/roles/{id}/users:
+    get:
+      tags:
+        - Roles & Permissions
+      summary: Get Users by Role
+      description: Get all users assigned to a specific role
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Items per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Users retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleUsersResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Role not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/permissions:
+    get:
+      tags:
+        - Roles & Permissions
+      summary: Get Available Permissions
+      description: Get all available permissions and resources
+      responses:
+        '200':
+          description: Available permissions retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Roles & Permissions
+      summary: Create Standalone Permission
+      description: Create a new standalone permission that can be assigned to roles later
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePermissionRequest'
+            example:
+              resource: kyc_verifications
+              action: approve
+      responses:
+        '201':
+          description: Permission created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionResponse'
+              example:
+                success: true
+                data:
+                  id: 1
+                  resource: kyc_verifications
+                  action: approve
+                  roleId: null
+                  created_at: '2024-01-01T00:00:00.000Z'
+                message: Permission created successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                statusCode: 400
+                message: Permission with this resource and action already exists
+                data: null
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/permissions/roles/{roleId}:
+    get:
+      tags:
+        - Roles & Permissions
+      summary: Get Role Permissions
+      description: Get all permissions for a specific role
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Role permissions retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePermissionsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Role not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Roles & Permissions
+      summary: Add Permission to Role
+      description: Add a new permission to a role
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddPermissionRequest'
+            example:
+              resource: kyc_verifications
+              action: approve
+      responses:
+        '201':
+          description: Permission added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags:
+        - Roles & Permissions
+      summary: Update All Role Permissions
+      description: Replace all permissions for a role
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePermissionsRequest'
+            example:
+              permissions:
+                - resource: kyc_verifications
+                  action: read
+                - resource: kyc_verifications
+                  action: approve
+                - resource: kyc_verifications
+                  action: reject
+      responses:
+        '200':
+          description: Role permissions updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+              example:
+                success: true
+                data:
+                  id: 3
+                  name: User
+                  type: user
+                  description: Standard user role
+                  is_active: true
+                  created_at: '2024-01-01T00:00:00.000Z'
+                  updated_at: '2024-01-01T00:00:00.000Z'
+                  permissions:
+                    - id: 1
+                      resource: users
+                      action: read
+                      roleId: 2
+                      created_at: '2024-01-01T00:00:00.000Z'
+                message: Role permissions updated successfully
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                statusCode: 400
+                message: Validation failed
+                data: null
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                statusCode: 401
+                message: Unauthorized access
+                data: null
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                statusCode: 403
+                message: Insufficient permissions
+                data: null
+  /api/v1/permissions/roles/{roleId}/{permissionId}:
+    delete:
+      tags:
+        - Roles & Permissions
+      summary: Remove Permission from Role
+      description: Remove a specific permission from a role
+      parameters:
+        - name: roleId
+          in: path
+          required: true
+          description: Role ID
+          schema:
+            type: integer
+        - name: permissionId
+          in: path
+          required: true
+          description: Permission ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Permission removed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Permission not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/permissions/check/{userId}:
+    get:
+      tags:
+        - Roles & Permissions
+      summary: Check User Permission
+      description: Check if a user has a specific permission
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: integer
+        - name: resource
+          in: query
+          required: true
+          description: Resource name
+          schema:
+            type: string
+        - name: action
+          in: query
+          required: true
+          description: Action name
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Permission check completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionCheckResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/mobile-logs:
+    post:
+      tags:
+        - Mobile Logger
+      summary: Create a new mobile log entry
+      description: >
+        Creates a new mobile log entry in DynamoDB. This endpoint accepts ANY JSON data structure without any validation
+        or schema requirements.
+
+        The entire request body is stored as-is, making it completely flexible for any type of mobile logging needs.
+
+
+        **Authentication**: Optional - if a valid JWT token is provided, the Cognito user ID will be extracted and
+        associated with the log.
+
+
+        **Data Format**: Accepts any valid JSON object - no structure, validation, or schema required. Send whatever
+        data you need to log.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Any JSON object - no schema validation
+            examples:
+              basic_log:
+                summary: Basic mobile log
+                value:
+                  session_id: '1758780524109'
+                  device_id: test-device-123
+                  user_id: test-user-456
+                  custom_data: any custom data
+                  timestamp: '2025-09-25T06:08:44Z'
+              analytics_log:
+                summary: Analytics log
+                value:
+                  event: user_action
+                  screen: home
+                  action: button_click
+                  metadata:
+                    button_id: login_btn
+                    user_agent: Mobile App 1.0
+              error_log:
+                summary: Error log
+                value:
+                  error_type: network_error
+                  error_message: Connection timeout
+                  stack_trace: 'Error: Connection timeout at...'
+                  severity: high
+              custom_data:
+                summary: Custom structured data
+                value:
+                  app_version: 2.1.0
+                  user_behavior:
+                    clicks: 15
+                    time_spent: 300
+                    screens_visited:
+                      - home
+                      - profile
+                      - settings
+                  device_info:
+                    os: iOS 15.0
+                    model: iPhone 13
+                    battery_level: 85
+              simple_string:
+                summary: Simple string data
+                value: Just a simple log message
+              array_data:
+                summary: Array data
+                value:
+                  - item1
+                  - item2
+                  - item3
+              nested_object:
+                summary: Complex nested object
+                value:
+                  level1:
+                    level2:
+                      level3:
+                        data: deeply nested
+                        numbers:
+                          - 1
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        boolean: true
+      responses:
+        '201':
+          description: Mobile session log created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Mobile session log created successfully
+                  data:
+                    $ref: '#/components/schemas/MobileLogResponse'
+        '400':
+          description: Bad Request - Invalid input data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: session_id is required
+                  error:
+                    type: string
+                    example: session_id is required
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Internal server error
+                  error:
+                    type: string
+                    example: DynamoDB operation failed
+    get:
+      tags:
+        - Mobile Logger
+      summary: Get mobile logs
+      description: |
+        Retrieves all mobile logs from DynamoDB without any filtering. 
+        Returns all logs in the database with a configurable limit.
+
+        **Limit**: Use the `limit` parameter to control the number of results returned.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of logs to return (default 50)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          example: 25
+      responses:
+        '200':
+          description: Mobile logs retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Mobile logs retrieved successfully
+                  data:
+                    $ref: '#/components/schemas/MobileLogsListResponse'
+        '400':
+          description: Bad Request - Invalid query parameters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Invalid query parameters
+                  error:
+                    type: string
+                    example: Invalid limit parameter
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Internal server error
+                  error:
+                    type: string
+                    example: DynamoDB operation failed
+  /api/v1/auth/waitlist-signup:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Waitlist User Signup (Manual Entry)
+      description: Signup for approved waitlist users with email, password, and token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitlistSignupRequest'
+            example:
+              email: waitlist@example.com
+              password: SecurePassword123!
+              token: WL-1699564800000-a1b2c3d4-e5f6
+      responses:
+        '201':
+          description: Waitlist signup successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistSignupResponse'
+        '400':
+          description: Bad Request - Invalid token, missing fields, or user already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidToken:
+                  summary: Invalid token format
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: Invalid token format
+                tokenUsed:
+                  summary: Token already used
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: Token has already been used
+                tokenExpired:
+                  summary: Token expired
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: Token has expired
+        '403':
+          description: Forbidden - Email not in waitlist or not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                notInWaitlist:
+                  summary: Email not in waitlist
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: Your email is not on our waitlist. Please join the waitlist first.
+                notApproved:
+                  summary: Not approved yet
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: Your waitlist application is still pending approval. Please wait for approval before signing up.
+  /api/v1/auth/waitlist-signup-link:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Waitlist User Signup (Link-Based)
+      description: |
+        Simplified signup for approved waitlist users using email link.
+        User only needs to provide token and password - email is extracted from the token automatically.
+
+        **User Flow:**
+        1. Admin approves waitlist user
+        2. User receives email with signup link containing token
+        3. User clicks link and enters password only
+        4. Account created automatically
+
+        **Link Format:** `https://yourapp.com/waitlist-signup?token=WL-xxx&email=user@example.com`
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitlistSignupLinkRequest'
+            example:
+              token: WL-1699564800000-a1b2c3d4-e5f6
+              password: SecurePassword123!
+      responses:
+        '201':
+          description: Waitlist signup successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistSignupResponse'
+              example:
+                success: true
+                statusCode: 201
+                message: Waitlist signup successful. You are now logged in.
+                data:
+                  message: Waitlist signup successful. You are now logged in.
+                  email: user@example.com
+                  userId: 123
+                  user:
+                    id: 123
+                    email: user@example.com
+                    fullName: John Doe
+                    language: en
+                    status: active
+        '400':
+          description: Bad Request - Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidToken:
+                  summary: Invalid or expired token
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: Invalid or expired token
+                tokenUsed:
+                  summary: Token already used
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: Token has already been used
+                userExists:
+                  summary: User already exists
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: User with this email already exists
+        '403':
+          description: Forbidden - Waitlist user not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                statusCode: 403
+                message: Your waitlist application is still pending approval. Please wait for approval before signing up.
+  /api/v1/waitlist:
+    get:
+      tags:
+        - Waitlist Management
+      summary: Get All Verified Waitlist Users
+      description: Get all waitlist users with verified emails, pagination, and optional filtering (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Users per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: isApproved
+          in: query
+          description: Filter by approval status
+          required: false
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          description: Search by name or email
+          required: false
+          schema:
+            type: string
+        - name: currentStatus
+          in: query
+          description: Filter by current status
+          required: false
+          schema:
+            type: string
+            enum:
+              - pending
+              - approved
+              - rejected
+              - onboarded
+      responses:
+        '200':
+          description: Verified waitlist users retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistUsersResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Waitlist Management
+      summary: Add User to Waitlist
+      description: Add a new user to the waitlist (Public endpoint)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWaitlistUserRequest'
+      responses:
+        '201':
+          description: User added to waitlist successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateWaitlistUserResponse'
+        '400':
+          description: Bad request - validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/waitlist/verify-email:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Verify Waitlist User Email
+      description: Verify waitlist user email using the confirmation code sent by Cognito (Public endpoint)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyWaitlistEmailRequest'
+      responses:
+        '200':
+          description: Email verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyWaitlistEmailResponse'
+        '400':
+          description: Bad request - validation error or invalid/expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/waitlist/resend-verification:
+    post:
+      tags:
+        - Waitlist Management
+      summary: Resend Verification Email
+      description: Resend verification email for waitlist user (Public endpoint)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendWaitlistVerificationRequest'
+      responses:
+        '200':
+          description: Verification email sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResendWaitlistVerificationResponse'
+        '400':
+          description: Bad request - validation error or email already verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/waitlist/stats:
+    get:
+      tags:
+        - Waitlist Management
+      summary: Get Waitlist Statistics
+      description: Get waitlist statistics including total, approved, and pending counts (Admin only)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Waitlist statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistStatsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/waitlist/{id}:
+    get:
+      tags:
+        - Waitlist Management
+      summary: Get Waitlist User by ID
+      description: Get a specific waitlist user by ID (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Waitlist user ID
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Waitlist user retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistUserResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/waitlist/{id}/approve:
+    patch:
+      tags:
+        - Waitlist Management
+      summary: Approve Waitlist User
+      description: Approve a waitlist user and send welcome email (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Waitlist user ID
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Waitlist user approved successfully and welcome email sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApproveWaitlistUserResponse'
+        '400':
+          description: Bad request - user already approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/waitlist/{id}/disapprove:
+    patch:
+      tags:
+        - Waitlist Management
+      summary: Disapprove Waitlist User
+      description: Disapprove a waitlist user (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          description: Waitlist user ID
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Waitlist user disapproved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisapproveWaitlistUserResponse'
+        '400':
+          description: Bad request - user already not approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Waitlist user not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/health:
+    get:
+      tags:
+        - System
+      summary: Health Check
+      description: Check the health status of the API server
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: '2024-01-15T10:30:00.000Z'
+                  uptime:
+                    type: number
+                    example: 3600
+                    description: Server uptime in seconds
+                  version:
+                    type: string
+                    example: 1.0.0
+                  environment:
+                    type: string
+                    example: development
+                  database:
+                    type: string
+                    example: connected
+                  services:
+                    type: object
+                    properties:
+                      database:
+                        type: string
+                        example: healthy
+                      redis:
+                        type: string
+                        example: healthy
+                      aws:
+                        type: string
+                        example: healthy
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: unhealthy
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: '2024-01-15T10:30:00.000Z'
+                  errors:
+                    type: array
+                    items:
+                      type: string
+                    example:
+                      - Database connection failed
+                      - Redis service unavailable

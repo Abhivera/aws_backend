@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env.local
+.env.*
+!.env.example
+npm-debug.log
+*.log
+.DS_Store
+dist/
+build/
+coverage/
+Service Account Key/
+frontend/
+
+# Environment variables and secrets
+*.key
+*.pem
+*.p12
+secrets/
+config/secrets/

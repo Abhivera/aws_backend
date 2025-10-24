@@ -1,0 +1,221 @@
+schemas:
+  CreateRoleRequest:
+    type: object
+    required:
+      - name
+      - type
+    properties:
+      name:
+        type: string
+        minLength: 2
+        maxLength: 50
+        example: "KYC Reviewer"
+      type:
+        type: string
+        enum: [admin, moderator, user, kyc_reviewer, super_admin]
+        example: "kyc_reviewer"
+      description:
+        type: string
+        maxLength: 500
+        example: "Can review and approve KYC documents"
+      permissions:
+        type: array
+        items:
+          $ref: '#/components/schemas/PermissionRequest'
+
+  UpdateRoleRequest:
+    type: object
+    properties:
+      name:
+        type: string
+        minLength: 2
+        maxLength: 50
+        example: "Senior KYC Reviewer"
+      description:
+        type: string
+        maxLength: 500
+        example: "Senior level KYC reviewer with additional permissions"
+      is_active:
+        type: boolean
+        example: true
+
+  RoleResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      data:
+        $ref: '#/components/schemas/RoleWithPermissions'
+      message:
+        type: string
+        example: "Role retrieved successfully"
+
+  RoleWithPermissions:
+    allOf:
+      - $ref: '#/components/schemas/Role'
+      - type: object
+        properties:
+          created_at:
+            type: string
+            format: date-time
+            example: "2024-01-01T00:00:00.000Z"
+          updated_at:
+            type: string
+            format: date-time
+            example: "2024-01-01T00:00:00.000Z"
+          permissions:
+            type: array
+            items:
+              $ref: '#/components/schemas/PermissionWithId'
+
+  RolesListResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      data:
+        type: object
+        properties:
+          roles:
+            type: array
+            items:
+              $ref: '#/components/schemas/RoleWithPermissions'
+          pagination:
+            type: object
+            properties:
+              currentPage:
+                type: integer
+                example: 1
+              totalPages:
+                type: integer
+                example: 3
+              totalRoles:
+                type: integer
+                example: 25
+              rolesPerPage:
+                type: integer
+                example: 10
+              hasNext:
+                type: boolean
+                example: true
+              hasPrev:
+                type: boolean
+                example: false
+      message:
+        type: string
+        example: "Roles retrieved successfully"
+
+  AssignRoleRequest:
+    type: object
+    required:
+      - userId
+      - roleId
+    properties:
+      userId:
+        type: integer
+        example: 1
+      roleId:
+        type: integer
+        example: 2
+
+  AssignRoleResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      data:
+        type: object
+        properties:
+          id:
+            type: integer
+            example: 1
+          email:
+            type: string
+            example: "user@example.com"
+          roleId:
+            type: integer
+            example: 2
+          role:
+            $ref: '#/components/schemas/Role'
+      message:
+        type: string
+        example: "Role assigned successfully"
+
+  RoleUsersResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      data:
+        type: object
+        properties:
+          users:
+            type: array
+            items:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  example: 1
+                email:
+                  type: string
+                  example: "user@example.com"
+                roleId:
+                  type: integer
+                  example: 2
+                role:
+                  $ref: '#/components/schemas/Role'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
+      message:
+        type: string
+        example: "Users retrieved successfully"
+
+  ChangeRoleRequest:
+    type: object
+    required:
+      - roleId
+    properties:
+      roleId:
+        type: integer
+        example: 2
+
+  ChangeRoleResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: true
+      statusCode:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: "User role changed successfully"
+      data:
+        type: object
+        properties:
+          userId:
+            type: integer
+            example: 1
+          oldRoleId:
+            type: integer
+            example: 3
+          newRoleId:
+            type: integer
+            example: 2
+          oldRole:
+            $ref: '#/components/schemas/Role'
+          newRole:
+            $ref: '#/components/schemas/Role'
+          changedAt:
+            type: string
+            format: date-time
+            example: "2024-01-15T10:30:00.000Z"
+          changedBy:
+            type: integer
+            example: 1

@@ -1,0 +1,521 @@
+paths:
+  # Authentication Endpoints
+  /api/v1/auth/signup:
+    post:
+      tags:
+        - Authentication
+      summary: User Registration
+      description: Register a new user in both local database and AWS Cognito
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+            example:
+              email: "testuser@example.com"
+              fullName: "Test User"
+              phoneNumber: "+1234567890"
+              password: "SecurePassword123!"
+      responses:
+        "201":
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignupResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/verify-email:
+    post:
+      tags:
+        - Authentication
+      summary: Email Verification
+      description: Verify email using the confirmation code sent by Cognito
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailVerificationRequest"
+            example:
+              email: "testuser@example.com"
+              otp: "123456"
+      responses:
+        "200":
+          description: Email verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailVerificationResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/resend-confirmation-code:
+    post:
+      tags:
+        - Authentication
+      summary: Resend Verification Code
+      description: Resend verification email if user didn't receive it
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendCodeRequest"
+            example:
+              email: "testuser@example.com"
+      responses:
+        "200":
+          description: Verification email resent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResendCodeResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/send-login-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Send Login OTP
+      description: Send login OTP to user's email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginOTPRequest"
+            example:
+              email: "testuser@example.com"
+      responses:
+        "200":
+          description: Login OTP sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginOTPResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/verify-login-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Verify Login OTP
+      description: Verify OTP and complete login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyLoginOTPRequest"
+            example:
+              email: "testuser@example.com"
+              otp: "123456"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/refresh-cognito:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh Cognito Tokens
+      description: Refresh expired access tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+            example:
+              refreshToken: "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ..."
+      responses:
+        "200":
+          description: Tokens refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshTokenResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/signin-via-password:
+    post:
+      tags:
+        - Authentication
+      summary: Password-based Sign In
+      description: Sign in using email and password (alternative authentication method)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordLoginRequest"
+            example:
+              email: "testuser@example.com"
+              password: "SecurePassword123!"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/send-password-reset-otp:
+    post:
+      tags:
+        - Authentication
+      summary: Send Password Reset OTP
+      description: Send a password reset OTP to the user's email address
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendPasswordResetOtpRequest"
+            example:
+              email: "testuser@example.com"
+      responses:
+        "200":
+          description: Password reset OTP sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendPasswordResetOtpResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/confirm-password-reset:
+    post:
+      tags:
+        - Authentication
+      summary: Confirm Password Reset
+      description: Confirm password reset using the OTP received via email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmPasswordResetRequest"
+            example:
+              email: "testuser@example.com"
+              otp: "123456"
+              newPassword: "NewSecurePassword123!"
+      responses:
+        "200":
+          description: Password reset successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmPasswordResetResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/google/signin:
+    get:
+      tags:
+        - Authentication
+      summary: Google OAuth Sign In
+      description: |
+        Initiate Google OAuth sign-in process. Returns a Google OAuth authorization URL that redirects users to Google's account selection page.
+        
+        **Flow:**
+        1. User clicks "Sign in with Google"
+        2. Frontend calls this endpoint
+        3. Backend returns Google OAuth URL
+        4. Frontend redirects user to Google
+        5. User selects account and authorizes
+        6. Google redirects to `/api/v1/auth/google/callback`
+        
+        **Requirements:**
+        - User must be on the waitlist and approved
+        - Google OAuth must be properly configured
+      security: []
+      responses:
+        "200":
+          description: Google OAuth URL generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleSignInResponse"
+              example:
+                success: true
+                message: "Google OAuth authorization URL generated. You will be redirected directly to Google to select your account."
+                data:
+                  authUrl: "https://accounts.google.com/o/oauth2/v2/auth?client_id=123456789.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A5000%2Fapi%2Fv1%2Fauth%2Fgoogle%2Fcallback&response_type=code&scope=email%20profile%20openid&access_type=offline&prompt=select_account&include_granted_scopes=true&state=abc123def456"
+                  state: "abc123def456"
+                  accountSelection: true
+                  method: "direct_google_oauth"
+        "500":
+          description: Failed to generate Google OAuth URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                configuration_error:
+                  summary: Google OAuth not configured
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: "Google OAuth is not properly configured. Please check your environment variables."
+                    error: "Missing required environment variables: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REDIRECT_URI"
+                service_error:
+                  summary: Service error
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: "Failed to generate Google OAuth URL. Please check your configuration."
+                    error: "Internal server error"
+
+  /api/v1/auth/google/callback:
+    get:
+      tags:
+        - Authentication
+      summary: Google OAuth Callback
+      description: |
+        Handle Google OAuth callback after user authorization. This endpoint processes the authorization code from Google and completes the authentication.
+        
+        **This endpoint is called by Google after user authorization.**
+        
+        **Process:**
+        1. Validates authorization code from Google
+        2. Exchanges code for access tokens
+        3. Retrieves user information from Google
+        4. Checks if user is on approved waitlist
+        5. Creates new user or logs in existing user
+        6. Returns user data and authentication tokens
+        
+        **Requirements:**
+        - User must be on the waitlist and approved
+        - Valid authorization code from Google
+        - Google OAuth must be properly configured
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: true
+          description: Authorization code from Google OAuth
+          schema:
+            type: string
+            example: "4/0AX4XfWh..."
+        - name: state
+          in: query
+          required: false
+          description: State parameter for CSRF protection (optional)
+          schema:
+            type: string
+            example: "abc123def456"
+        - name: error
+          in: query
+          required: false
+          description: Error parameter if OAuth authorization failed
+          schema:
+            type: string
+            example: "access_denied"
+        - name: error_description
+          in: query
+          required: false
+          description: Human-readable error description
+          schema:
+            type: string
+            example: "The user denied the request"
+      responses:
+        "200":
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleCallbackResponse"
+              example:
+                success: true
+                message: "Google sign-in successful"
+                data:
+                  user:
+                    id: "123e4567-e89b-12d3-a456-426614174000"
+                    email: "user@gmail.com"
+                    fullName: "John Doe"
+                    phoneNumber: "+1234567890"
+                    isEmailVerified: true
+                    role: "user"
+                    createdAt: "2024-01-01T00:00:00.000Z"
+                    updatedAt: "2024-01-01T00:00:00.000Z"
+                  tokens:
+                    accessToken: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    refreshToken: "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ..."
+                    idToken: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    expiresIn: 3600
+                    tokenType: "Bearer"
+        "400":
+          description: Bad Request - Missing or invalid authorization code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                missing_code:
+                  summary: Missing authorization code
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "Authorization code is required"
+                    error: "The authorization code parameter is missing from the request"
+                invalid_code:
+                  summary: Invalid authorization code
+                  value:
+                    success: false
+                    statusCode: 400
+                    message: "Invalid authorization code"
+                    error: "The provided authorization code is invalid or expired"
+        "401":
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                token_exchange_failed:
+                  summary: Token exchange failed
+                  value:
+                    success: false
+                    statusCode: 401
+                    message: "Google OAuth error: invalid_grant"
+                    error: "The authorization code has expired or been used already"
+                user_info_failed:
+                  summary: Failed to get user info
+                  value:
+                    success: false
+                    statusCode: 401
+                    message: "Google API error: invalid_token"
+                    error: "The access token is invalid or expired"
+        "403":
+          description: Access denied - User not authorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                not_on_waitlist:
+                  summary: Email not on waitlist
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: "Your email is not on our waitlist. Please join the waitlist first."
+                    error: "Email address not found in waitlist"
+                waitlist_not_approved:
+                  summary: Waitlist not approved
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: "Your waitlist application is still pending approval. Please wait for approval before signing in."
+                    error: "Waitlist application pending approval"
+                user_denied_access:
+                  summary: User denied access
+                  value:
+                    success: false
+                    statusCode: 403
+                    message: "Access denied by user"
+                    error: "The user denied the request"
+        "500":
+          description: Internal server error during authentication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                configuration_error:
+                  summary: Google OAuth not configured
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: "Google OAuth is not properly configured"
+                    error: "Missing required environment variables"
+                database_error:
+                  summary: Database error
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: "Failed to process authentication"
+                    error: "Database connection error"
+                google_api_error:
+                  summary: Google API error
+                  value:
+                    success: false
+                    statusCode: 500
+                    message: "Google API error: server_error"
+                    error: "Temporary error from Google OAuth service"

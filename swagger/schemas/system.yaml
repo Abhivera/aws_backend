@@ -1,0 +1,69 @@
+schemas:
+  HealthCheckResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        enum: [healthy, unhealthy]
+        example: "healthy"
+        description: "Overall health status of the system"
+      timestamp:
+        type: string
+        format: date-time
+        example: "2024-01-15T10:30:00.000Z"
+        description: "Current server timestamp"
+      uptime:
+        type: number
+        example: 3600
+        description: "Server uptime in seconds"
+      version:
+        type: string
+        example: "1.0.0"
+        description: "API version"
+      environment:
+        type: string
+        example: "development"
+        description: "Current environment (development, staging, production)"
+      database:
+        type: string
+        example: "connected"
+        description: "Database connection status"
+      services:
+        type: object
+        properties:
+          database:
+            type: string
+            example: "healthy"
+            description: "Database service health"
+          redis:
+            type: string
+            example: "healthy"
+            description: "Redis service health"
+          aws:
+            type: string
+            example: "healthy"
+            description: "AWS services health"
+        description: "Individual service health status"
+      errors:
+        type: array
+        items:
+          type: string
+        example: ["Database connection failed"]
+        description: "List of errors if any services are unhealthy"
+
+  UnhealthyResponse:
+    type: object
+    properties:
+      status:
+        type: string
+        example: "unhealthy"
+      timestamp:
+        type: string
+        format: date-time
+        example: "2024-01-15T10:30:00.000Z"
+      errors:
+        type: array
+        items:
+          type: string
+        example: ["Database connection failed", "Redis service unavailable"]
+        description: "List of service errors"

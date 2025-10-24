@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info:
+  title: App Demo Backend API
+  description: |
+    Comprehensive API documentation for App Demo Backend covering Authentication, User Management, Roles & Permissions, KYC Verification, and Chat History Management.
+
+    ## Authentication
+    All endpoints (except auth endpoints) require JWT authentication via AWS Cognito tokens.
+
+    ## Features
+    - User registration and email verification
+    - OTP-based login system
+    - Role-based access control
+
+
+
+servers:
+  - url: http://localhost:5000
+    description: Development server
+
+
+security:
+  - BearerAuth: []
+
+# Paths will be merged from individual files
+# See merge_swagger.js for details
+
+# Import all components
+components:
+  $ref: './components/common.yaml#/components'

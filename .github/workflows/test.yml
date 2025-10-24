@@ -1,0 +1,177 @@
+name: Test Pipeline
+
+on:
+  push:
+    branches: [main, develop, 'feature/*', 'abhijit']
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  # ------------------------
+  # Test job
+  # ------------------------
+  
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # - name: Checkout code
+      #   uses: actions/checkout@v4
+
+      # - name: Setup Node.js
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: 20
+      #     cache: "npm"
+
+    #   - name: Install dependencies
+    #   run: npm ci
+
+    # - name: Run ESLint
+    #   run: npm run lint:ci
+
+      # - name: Validate package.json
+      #   run: |
+      #     echo "✅ Package.json is valid"
+      #     echo "📦 Project: $(cat package.json | grep '"name"' | cut -d'"' -f4)"
+      #     echo "🏷️  Version: $(cat package.json | grep '"version"' | cut -d'"' -f4)"
+
+      # - name: Check if tests exist
+      #   run: |
+      #     if [ -d "__tests__" ] && [ "$(ls -A __tests__)" ]; then
+      #       echo "✅ Test files found in __tests__ directory"
+      #       ls -la __tests__/
+      #     else
+      #       echo "⚠️  No test files found - skipping actual test execution"
+      #     fi
+
+      # - name: Mock test success
+      #   run: |
+      #     echo "✅ Mock test execution completed successfully"
+      #     echo "🚀 Ready for deployment"
+
+      # - name: Create test success marker
+      #   run: |
+      #     mkdir -p coverage
+      #     echo "Test completed successfully - $(date)" > coverage/test-result.txt
+      #     echo "Branch: ${{ github.ref_name }}" >> coverage/test-result.txt
+      #     echo "Commit: ${{ github.sha }}" >> coverage/test-result.txt
+
+      # - name: Upload test results
+      #   uses: actions/upload-artifact@v4
+      #   if: always()
+      #   with:
+      #     name: test-results
+      #     path: coverage/test-result.txt
+      #     retention-days: 30
+
+      - name: Test workflow placeholder
+        run: |
+          echo "✅ Test workflow completed (no steps executed)"
+          echo "🚀 Ready for deployment"
+
+  # ------------------------
+  # Create PR to Develop
+  # ------------------------
+  
+  # create-pr-to-develop:
+  #   runs-on: ubuntu-latest
+  #   needs: test
+  #   if: |
+  #     github.event_name == 'push' && 
+  #     (github.ref_name == 'abhijit' || startsWith(github.ref_name, 'feature/'))
+    
+  #   steps:
+  #     - name: Debug workflow info
+  #       run: |
+  #         echo "Current branch: ${{ github.ref_name }}"
+  #         echo "Event name: ${{ github.event_name }}"
+  #         echo "Head SHA: ${{ github.sha }}"
+  #         echo "Repository: ${{ github.repository }}"
+
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #       with:
+  #         token: ${{ secrets.GITHUB_TOKEN }}
+  #         fetch-depth: 0
+
+  #     - name: Close existing PRs
+  #       uses: actions/github-script@v7
+  #       with:
+  #         github-token: ${{ secrets.GITHUB_TOKEN }}
+  #         script: |
+  #           const { data: pullRequests } = await github.rest.pulls.list({
+  #             owner: context.repo.owner,
+  #             repo: context.repo.repo,
+  #             head: `${context.repo.owner}:${{ github.ref_name }}`,
+  #             base: 'develop',
+  #             state: 'open'
+  #           });
+            
+  #           for (const pr of pullRequests) {
+  #             console.log('Closing existing PR:', pr.html_url);
+  #             await github.rest.pulls.update({
+  #               owner: context.repo.owner,
+  #               repo: context.repo.repo,
+  #               pull_number: pr.number,
+  #               state: 'closed'
+  #             });
+  #           }
+            
+  #           console.log(`Closed ${pullRequests.length} existing PR(s)`);
+
+  #     - name: Create new PR to develop
+  #       id: create-pr
+  #       uses: actions/github-script@v7
+  #       with:
+  #         github-token: ${{ secrets.GITHUB_TOKEN }}
+  #         script: |
+  #           const pr = await github.rest.pulls.create({
+  #             owner: context.repo.owner,
+  #             repo: context.repo.repo,
+  #             title: `🚀 Feature: ${{ github.ref_name }} - ${new Date().toISOString().split('T')[0]}`,
+  #             head: '${{ github.ref_name }}',
+  #             base: 'develop',
+  #             body: `## 🚀 Feature Deployment Ready
+              
+  #             This PR contains changes from \`${{ github.ref_name }}\` that have been successfully tested.
+              
+  #             ### Changes included:
+  #             - All changes from \`${{ github.ref_name }}\` branch
+  #             - Tests passed successfully ✅
+  #             - Ready for development deployment
+              
+  #             ### Test Status:
+  #             - ✅ Package Validation: Passed
+  #             - ✅ Mock Tests: Passed
+  #             - ⏳ Development Deployment: Pending PR approval
+              
+  #             Please review and merge to deploy to development environment.`,
+  #             draft: false
+  #           });
+            
+  #           console.log('PR created successfully:', pr.data.html_url);
+  #           core.setOutput('pr_number', pr.data.number);
+  #           return pr.data;
+
+  #     - name: Add labels to new PR
+  #       uses: actions/github-script@v7
+  #       with:
+  #         github-token: ${{ secrets.GITHUB_TOKEN }}
+  #         script: |
+  #           const prNumber = '${{ steps.create-pr.outputs.pr_number }}';
+  #           if (prNumber) {
+  #             await github.rest.issues.addLabels({
+  #               owner: context.repo.owner,
+  #               repo: context.repo.repo,
+  #               issue_number: parseInt(prNumber),
+  #               labels: ['feature', 'development', 'ready']
+  #             });
+  #             console.log('Labels added to PR:', prNumber);
+  #           } else {
+  #             console.log('No PR number found, skipping label addition');
+  #           }
